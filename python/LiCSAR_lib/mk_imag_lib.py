@@ -184,7 +184,8 @@ def get_orb_dir_old( sat ):
 ################################################################################
 #Read files function
 ################################################################################
-def read_files( filelist, slcdir, imdate, procdir, licsQuery, job_id, acqMode='iw', test_crosspol = False):
+def read_files( filelist, slcdir, imdate, procdir, licsQuery, job_id,
+                acqMode='iw', test_crosspol = False, complex_type = 'SCOMPLEX'):
     """
     Makes symbolic links of all files in filelist in given directory, and reads
     into gamma format
@@ -275,7 +276,7 @@ def read_files( filelist, slcdir, imdate, procdir, licsQuery, job_id, acqMode='i
                 if len(tiff) > 0:
                     if os.path.exists( tiff[0] ):
                         if not par_S1_SLC( tiff[0], annot[0], calib[0], noise[0],
-                                slcthis, logfile ):
+                                slcthis, logfile, complex_type=complex_type):
                             return False
                     else:
                         print('No geotiff file found for subswath {0} in '\
@@ -313,7 +314,7 @@ def read_files( filelist, slcdir, imdate, procdir, licsQuery, job_id, acqMode='i
             if len(tiff) > 0:
                 if os.path.exists( tiff[0] ):
                     if not par_S1_SLC( tiff[0], annot[0], calib[0], noise[0],
-                            slcthis, logfile, acqMode='sm' ):
+                            slcthis, logfile, acqMode='sm', complex_type = complex_type ):
                         return False
                 else:
                     print('No geotiff file found in '\
@@ -399,7 +400,8 @@ def check_bursts_file(burstlist, filelist, lq):
 #Make frame image function
 ################################################################################
 def make_frame_image( date, framename, burstlist, procdir, licsQuery,
-        job_id=-1, acqMode='iw', autodownload = False, test_crosspol = False):
+        job_id=-1, acqMode='iw', autodownload = False, test_crosspol = False,
+        complex_type = 'SCOMPLEX'):
     """ 
     Process the files for the given date
     In:
@@ -535,7 +537,7 @@ def make_frame_image( date, framename, burstlist, procdir, licsQuery,
         print('No zip file exists for '+str(date_date)+' - skipping this date')
         return 1
 ############################################################ Build Frame
-    if read_files( filelist, slcdir, date, procdir, licsQuery, job_id, acqMode, test_crosspol ):
+    if read_files( filelist, slcdir, date, procdir, licsQuery, job_id, acqMode, test_crosspol, complex_type = complex_type ):
         # Only do if read_files does not return False, i.e. hits
         # a snag
         # Remove unzipped SAFE directories

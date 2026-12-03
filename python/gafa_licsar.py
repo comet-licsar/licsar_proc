@@ -345,7 +345,7 @@ def focus_date(
 
 def convert_to_gamma(gafa_out_dir,
                      slc_out_dir,
-                     to_scomplex = True):
+                     to_scomplex = False):
     slc_out_dir = Path(slc_out_dir)
     subprocess.run(
         ["par_S1_GAFA_SLC", str(gafa_out_dir)],

@@ -676,15 +676,20 @@ def SLC_copy_S1_TOPS(SLColdtab,SLCnewtab,bursttab,imdir,procdir,logfile):
 
     return 0
 
-def par_S1_SLC(tiff,annot,calib,noise,slc,logfile,acqMode='iw'):
+def par_S1_SLC(tiff,annot,calib,noise,slc,logfile,acqMode='iw', complex_type = 'SCOMPLEX'):
     """
     """
+    if complex_type == 'SCOMPLEX':
+        dtype = 1
+    elif complex_type == 'FCOMPLEX':
+        dtype = 0
+    else:
+        print('wrong complex_type')
+        return False
     if acqMode == 'iw':
         topsfile = slc+'.TOPS_par'
-        dtype = 1 
     elif acqMode == 'sm':
         topsfile = '-'
-        dtype = 1
     parcall = ['par_S1_SLC',tiff,annot,calib,noise,
                        slc+'.par',slc,topsfile,str(dtype),'60']
     try:
