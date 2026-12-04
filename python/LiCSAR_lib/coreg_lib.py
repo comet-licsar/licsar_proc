@@ -467,8 +467,8 @@ def coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,second
     # cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 2 --use_existing --no_int --wdir {8} '.format(masterslctab, masterdatestr, secondaryslctab, secondarydatestr, secondaryrslctab, demhgt, str(gc.rglks), str(gc.azlks), procdir) + extracmd + ' > {0} 2> {1}'.format(logfile, errfile)
     # 2026/11: ML: decreasing --it1 to 1 as speed matters
     # 2026/12: actually allowing it to be set via global_config...
-    cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 '+str(iter_icc)+' --it2 '+str(iter_sd)+' --use_existing --no_int --wdir {8} '.format(
-        masterslctab, masterdatestr, secondaryslctab, secondarydatestr, secondaryrslctab, demhgt, str(gc.rglks), str(gc.azlks),
+    cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 {8} --it2 {9} --use_existing --no_int --wdir {10} '.format(
+        masterslctab, masterdatestr, secondaryslctab, secondarydatestr, secondaryrslctab, demhgt, str(gc.rglks), str(gc.azlks), str(iter_icc), str(iter_sd),
         procdir) + extracmd + ' > {0} 2> {1}'.format(logfile, errfile)
 
     # DAZ COMMENT: daz db cc_azi values where abs>140 mm are not reliable - their shift is doubled due to my error in lics_ScanSAR_coreg
