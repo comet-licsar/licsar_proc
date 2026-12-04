@@ -7,9 +7,9 @@ if ($#argv < 6)then
   echo "usage: S1_coreg_TOPS <SLC1_tab> <SLC1_ID> <SLC2_tab> <SLC2_ID> <RSLC2_tab> [hgt] [RLK] [AZLK] [poly1] [poly2] [cc_thresh] [fraction_thresh] [ph_stdev_thresh] [cleaning] [flag1] [RSLC3_tab]"
   echo "       SLC1_tab    (input) SLC_tab of S1 TOPS burst SLC reference (e.g. 20141015.SLC_tab)"
   echo "       SLC1_ID     (input) ID for reference files (e.g. 20141015)"
-  echo "       SLC2_tab    (input) SLC_tab of S1 TOPS burst SLC slave (e.g. 20141027.SLC_tab)"
-  echo "       SLC2_ID     (input) ID for slave files (e.g. 20141027)"
-  echo "       RSLC2_tab   (input) SLC_tab of co-registered S1 TOPS burst SLC slave (e.g. 20141027.RSLC_tab)"
+  echo "       SLC2_tab    (input) SLC_tab of S1 TOPS burst SLC secondary (e.g. 20141027.SLC_tab)"
+  echo "       SLC2_ID     (input) ID for secondary files (e.g. 20141027)"
+  echo "       RSLC2_tab   (input) SLC_tab of co-registered S1 TOPS burst SLC secondary (e.g. 20141027.RSLC_tab)"
   echo "       hgt         (input) height map in RDC of MLI-1 mosaic (float, or constant height value; default=0.1)"
   echo "       RLK         number of range looks in the output MLI image (default=10)"
   echo "       AZLK        number of azimuth looks in the output MLI image (default=2)"
@@ -20,8 +20,8 @@ if ($#argv < 6)then
   echo "       ph_stdev_thresh   phase standard deviation threshold (default = 0.8)"
   echo "       cleaning    flag to indicate if intermediate files are deleted (default = 1 --> deleted,  0: not deleted)"
   echo "       flag1       flag to indicate if existing intermediate files are used (default = 0 --> not used,  1: used)"
-  echo "       RSLC3_tab   (input) 3 column list of already available co-registered TOPS slave image to use for overlap interferograms"
-  echo "       RSLC3_ID    (input) ID for already available co-registered TOPS slave; if indicated then the differential interferogram between RSLC3 and RSLC2 is calculated"
+  echo "       RSLC3_tab   (input) 3 column list of already available co-registered TOPS secondary image to use for overlap interferograms"
+  echo "       RSLC3_ID    (input) ID for already available co-registered TOPS secondary; if indicated then the differential interferogram between RSLC3 and RSLC2 is calculated"
   echo " "
   exit
 endif
@@ -46,10 +46,10 @@ endif
 #  5-Oct-2016: define $ras raster image file type
 # 21-Nov-2016: adapted program for EWS SLC coregistration (with up to 5 sub-swaths / resp. lines in the SLC_tab)
 # 18-Jul-2018: replaced "which" command by "where" for testing on LAT availability
-# 13-Aug-2018: added test to check if the input master and slave include for each sub-swath the corresponding bursts
+# 13-Aug-2018: added test to check if the input master and secondary include for each sub-swath the corresponding bursts
 # 30-Aug-2018: replaced "where" command by "`which xxx | cut -c 1` != "/")" for testing on xxx program availability
 #  4-Oct-2018: SLC_interp_lt_S1_TOPS changed to SLC_interp_lt_ScanSAR
-# 12-Oct-2018: force recalculation of the burst windows for master and slave in SLC_mosaic_S1_TOPS
+# 12-Oct-2018: force recalculation of the burst windows for master and secondary in SLC_mosaic_S1_TOPS
 #  6-Dec-2018: update for compatibility in Windows (ln -s)
 # 22-Mar-2019: script description update
 # 25-Apr-2019: updated checking for poly1 and poly2 == "-"; should not fail now if a file "-" exists
@@ -76,12 +76,12 @@ if ( "$1" == "$3" ) then
 endif
 
 if ( "$2" == "$4" ) then
-  echo "ERROR: identical ID provided for reference and slave"
+  echo "ERROR: identical ID provided for reference and secondary"
   exit(-1)
 endif
 
 if ( "$4" == "$5" ) then
-  echo "ERROR: SLC_tab files are identical for slave and resampled slave"
+  echo "ERROR: SLC_tab files are identical for secondary and resampled secondary"
   exit(-1)
 endif
 
@@ -196,7 +196,7 @@ echo "required input files exist"
 
 #########################################################################################
 
-echo "check if the input master and slave include for each sub-swath the corresponding bursts"
+echo "check if the input master and secondary include for each sub-swath the corresponding bursts"
 
 set checking_flag = "1"
 
@@ -206,7 +206,7 @@ set ascending_node_t0 = `awk '$1 == "ascending_node_t0:" {printf "%d", $2}' $TOP
 if ( "$ascending_node_t0" > "0" ) then
   echo "new TOPS_par version"
 else  
-  echo "WARNING: old TOPS_par version; checking if input master and slave include for each sub-swath the corresponding bursts is not applied"
+  echo "WARNING: old TOPS_par version; checking if input master and secondary include for each sub-swath the corresponding bursts is not applied"
   echo "To assure that checking is applied rerun par_S1_SLC with version v3.4 or newer"
   set checking_flag = "0"
 endif
@@ -216,7 +216,7 @@ set ascending_node_t0 = `awk '$1 == "ascending_node_t0:" {printf "%d", $2}' $TOP
 if ( "$ascending_node_t0" > "0" ) then
   echo " "
 else  
-  echo "WARNING: old TOPS_par version; checking if input master and slave include for each sub-swath the corresponding bursts is not applied"
+  echo "WARNING: old TOPS_par version; checking if input master and secondary include for each sub-swath the corresponding bursts is not applied"
   echo "To assure that checking is applied rerun par_S1_SLC with version v3.4 or newer"
   set checking_flag = "0"
 endif
@@ -291,8 +291,8 @@ echo "command used:"  >> $p.coreg_quality
 echo "S1_coreg_TOPS $1 $2 $3 $4 $5 $6 $7 $8 $9 $10 $11 $12 $13 $14 $15 $16"  >> $p.coreg_quality
 echo "" >> $p.coreg_quality
 echo "reference: $SLC1_ID $REF_SLC $REF_SLC_par $SLC1_tab" >> $p.coreg_quality
-echo "slave:     $SLC2_ID $SLC $SLC_par $SLC2_tab" >> $p.coreg_quality
-echo "coregistered_slave:     $SLC2_ID $RSLC $RSLC_par $RSLC2_tab" >> $p.coreg_quality
+echo "secondary:     $SLC2_ID $SLC $SLC_par $SLC2_tab" >> $p.coreg_quality
+echo "coregistered_secondary:     $SLC2_ID $RSLC $RSLC_par $RSLC2_tab" >> $p.coreg_quality
 echo "reference for spectral diversity refinement:       $RSLC3_tab" >> $p.coreg_quality
 echo "polygon used for matching (poly1):            $poly1" >> $p.coreg_quality
 echo "polygon used for spectral diversity (poly2):  $poly2" >> $p.coreg_quality
@@ -329,16 +329,16 @@ endif
 
 #########################################################################################
 
-if (1) then # (re-) generate SLC and MLI mosaics for slave burst SLC
+if (1) then # (re-) generate SLC and MLI mosaics for secondary burst SLC
   # check if it already exists
   if ( (-e "$SLC") && (-e "$SLC_par") && ("$flag1") ) then
-    echo "using existing SLC mosaic of slave: $SLC, $SLC_par"
+    echo "using existing SLC mosaic of secondary: $SLC, $SLC_par"
   else
     echo "SLC_mosaic_S1_TOPS $SLC2_tab $SLC $SLC_par $RLK $AZLK 1"
     SLC_mosaic_S1_TOPS $SLC2_tab $SLC $SLC_par $RLK $AZLK 1
   endif
   if ( (-e "$MLI") && (-e "$MLI_par") && ("$flag1") ) then
-    echo "using existing MLI mosaic of slave: $MLI, $MLI_par"
+    echo "using existing MLI mosaic of secondary: $MLI, $MLI_par"
   else
     multi_look $SLC $SLC_par $MLI $MLI_par $RLK $AZLK
   endif
@@ -347,7 +347,7 @@ if (1) then # (re-) generate SLC and MLI mosaics for slave burst SLC
   set MLI_nlines = `awk '$1 == "azimuth_lines:" {print $2}' $MLI_par`
 
   if ( (-e "$MLI.$ras") && ("$flag1") ) then
-    echo "using existing rasterfile of MLI mosaic of slave: $MLI.$ras"
+    echo "using existing rasterfile of MLI mosaic of secondary: $MLI.$ras"
   else
     raspwr $MLI $MLI_width 1 0 1 1 1.0 0.35 1 $MLI.$ras
     # xv -exp -5 $MLI.$ras &
@@ -463,7 +463,7 @@ endif
 #########################################################################################
 
 # Iterative improvement of refinement offsets between master SLC and
-# resampled slave RSLC  using intensity matching (offset_pwr_tracking)
+# resampled secondary RSLC  using intensity matching (offset_pwr_tracking)
 # Remarks: here only a section of the data is used if a polygon is indicated
 # the lookup table is iteratively refined refined with the estimated offsets 
 # only a constant offset in range and azimuth (along all burst and swaths) is considered 

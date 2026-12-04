@@ -14,7 +14,7 @@ v1.0 20191016 Yu Morishita, Uni of Leeds and GSI
 =====
 Usage
 =====
-LiCSAR_GACOS.py [-u unwfile | -d diffile] -m ztdfile_master -s ztdfile_slave -l [geo.U.tif | incidence_angle] [-p EQA.dem_par] [--bigendian]
+LiCSAR_GACOS.py [-u unwfile | -d diffile] -m ztdfile_master -s ztdfile_secondary -l [geo.U.tif | incidence_angle] [-p EQA.dem_par] [--bigendian]
 
  -u  Input unw file to be corrected (must be geocoded).
      Format can be GeoTIFF or float32 (phase only).
@@ -27,7 +27,7 @@ LiCSAR_GACOS.py [-u unwfile | -d diffile] -m ztdfile_master -s ztdfile_slave -l 
      Either -u or -d must be given.
  -m  Input ztd file (GACOS data) for master.
      Accompanying rsc file is also required.
- -s  Input ztd file (GACOS data) for slave.
+ -s  Input ztd file (GACOS data) for secondary.
  -l  GeoTIFF or float32 file of vertical component of LOS vector
      or incidence angle (scholar in degree).
  -p  EQA.dem_par file containing geographical coordinates.
@@ -238,7 +238,7 @@ def main(argv=None):
         elif not os.path.exists(ztdmpar):
             raise Usage('No {} exists!'.format(ztdmpar))
         if not ztdsfile:
-            raise Usage('No ztd file for slave given, -s is not optional!')
+            raise Usage('No ztd file for secondary given, -s is not optional!')
         elif not os.path.exists(ztdsfile):
             raise Usage('No {} exists!'.format(ztdsfile))
         if os.path.getsize(ztdmfile)!=os.path.getsize(ztdsfile):

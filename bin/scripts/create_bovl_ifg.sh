@@ -4,13 +4,22 @@
 
 if [ -z $1 ]; then 
  echo "USAGE: provide pair, and keep being in the frame folder"
- echo "e.g. create_bovl_ifg.sh 20230115_20230127 [0] ... to generate bovl ddiff ifg between those dates. Optional param [0] would NOT filter the bovl"
+ echo "e.g. create_bovl_ifg.sh 20230115_20230127 [0] [1]... to generate bovl ddiff ifg between those dates."
+ echo "Optional param [0] would NOT filter the bovl, and [1] would generate per swath first (TBC.. for coh filter)"
  exit
 fi
 
 filterit=1
 if [ ! -z $2 ]; then
  if [ $2 == 0 ]; then filterit=0;
+ else
+  echo "provided unexpected extra parameter, cancelling now"; exit
+ fi
+fi
+
+perswath=0
+if [ ! -z $3 ]; then
+ if [ $3 == 1 ]; then perswath=1;
  else
   echo "provided unexpected extra parameter, cancelling now"; exit
  fi
@@ -45,12 +54,86 @@ fi
 movlfile=IFG/$pair/$m'_overlaps'
 sovlfile=IFG/$pair/$s'_overlaps'
 
+
+if [ $perswath -lt 1 ]; then
+  # uglier way, but can be ok for 20 4 multilooking..(not that huge mosaics)
+  # PLAN: create ifgs and cc per swath, mask based on cc, merge the (masked) ifgs
+  i=0
+  while IFS= read -r line; do
+      ((i++))
+      printf '%s\n' "$line" > "$mtab.$i"
+  done < "$mtab"
+  i=0
+  while IFS= read -r line; do
+      ((i++))
+      printf '%s\n' "$line" > "$stab.$i"
+  done < "$stab"
+  i=0
+  while IFS= read -r line; do
+      ((i++))
+      printf '%s\n' "$line" > "$mastertab.$i"
+  done < "$mastertab"
+  for j in `seq $i`; do
+    ScanSAR_burst_overlap $mtab.$j $movlfile.$j 1 1 0 0 $mastertab.$j >/dev/null
+    ScanSAR_burst_overlap $stab.$j $sovlfile.$j 1 1 0 0 $mastertab.$j >/dev/null
+
+    create_offset $movlfile.$j.fwd.slc.par $sovlfile.$j.fwd.slc.par IFG/$pair/ovfwd.$j.offset 1 1 1 0 >/dev/null
+    create_offset $movlfile.$j.bwd.slc.par $sovlfile.$j.bwd.slc.par IFG/$pair/ovbwd.$j.offset 1 1 1 0 >/dev/null
+
+    #4. Make ifgs of backwards and forwards
+    SLC_intf $movlfile.$j.bwd.slc $sovlfile.$j.bwd.slc $movlfile.$j.bwd.slc.par $sovlfile.$j.bwd.slc.par IFG/$pair/ovbwd.$j.offset IFG/$pair/bwd.ifg.$j 1 1 0 - 0 0 >/dev/null
+    SLC_intf $movlfile.$j.fwd.slc $sovlfile.$j.fwd.slc $movlfile.$j.fwd.slc.par $sovlfile.$j.fwd.slc.par IFG/$pair/ovfwd.$j.offset IFG/$pair/fwd.ifg.$j 1 1 0 - 0 0 >/dev/null
+
+    # 5. combine them into bovl ifg
+    python3 - << EOF
+import numpy as np
+import os
+
+fwd = "IFG/$pair/fwd.ifg.$j"
+bwd = "IFG/$pair/bwd.ifg.$j"
+out = "IFG/$pair/ddiff.$j"
+
+n = os.path.getsize(fwd) // 8      # complex64 = 8 bytes
+
+a = np.memmap(fwd, dtype=np.complex64, mode='r', shape=(n,))
+b = np.memmap(bwd, dtype=np.complex64, mode='r', shape=(n,))
+
+chunk = 10_000_000
+
+with open(out,'wb') as fo:
+    for i in range(0,n,chunk):
+        aa = a[i:i+chunk].byteswap()
+        bb = b[i:i+chunk].byteswap()
+        (aa*np.conj(bb)).byteswap().tofile(fo)
+
+EOF
+    echo "now use coh and mask noise"
+    width=`get_value RSLC/$master/$master.IW$j.rslc.par range_samples`
+
+    #width=`get_value IFG/$pair/ovbwd.offset interferogram_width`
+    #cc_wave IFG/$pair/ddiff RSLC/$m/$m.rslc.mli RSLC/$s/$s.rslc.mli IFG/$pair/ddiff_coh $width  >/dev/null
+
+    echo "and then just mosaic that ifg"
+    - create tab using the masked ddiff and then:
+    SLC_mosaic_ScanSAR ...
+    echo "ok, and then multi_look it and geocode. done afterwards"
+    # python3 -c "import numpy as np; a=np.fromfile('"IFG/$pair/"fwd.ifg."$j"', np.complex64).byteswap(); b=np.fromfile('"IFG/$pair/"bwd.ifg."$j"', np.complex64).byteswap(); c = a*np.conj(b);  c.byteswap().tofile('"IFG/$pair/"ddiff."$j"')"
+    # need to get MLI per swath as well, of reference
+    #iwmli=RSLC/$master/$master.IW$j.mli
+    #if [ ! -f $iwmli ]; then multi_look RSLC/$master/$master.IW$j.rslc RSLC/$master/$master.IW$j.rslc.par $iwmli $iwmli.par 20 4 - - >/dev/null; fi
+    # clean (these are huge files!)
+    rm $movlfile.$j.?wd.slc $sovlfile.$j.?wd.slc $movlfile.$j.?wd.slc.par $sovlfile.$j.?wd.slc.par
+  done
+  # so now i have (multilooked) ifgs per swath. let's merge, for a test
+
+
+
+else  # perform original approach - good for BOAT, not for eBOAT
+
 # 1. extract burst overlaps, output *fwd.slc, fwd.slc.par, bwd.slc, bwd.slc.par
 echo "extracting burst overlaps"
 ScanSAR_burst_overlap $mtab $movlfile 20 4 0 0 $mastertab >/dev/null
 ScanSAR_burst_overlap $stab $sovlfile 20 4 0 0 $mastertab >/dev/null
-
-
 #3. Create offset, output offset files of bwd and fwd
 
 create_offset $movlfile.fwd.slc.par $sovlfile.fwd.slc.par IFG/$pair/ovfwd.offset 1 20 4 0 >/dev/null
@@ -90,6 +173,9 @@ fi
  #6. To create coherence
  # width=3447 
 cc_wave IFG/$pair/ddiff RSLC/$m/$m.rslc.mli RSLC/$s/$s.rslc.mli IFG/$pair/ddiff_coh $width  >/dev/null
+
+fi
+
 
 
 #7. create geotiffs

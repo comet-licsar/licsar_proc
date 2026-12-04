@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Sets up master image for further processing, without taking into account any slave images
+Sets up master image for further processing, without taking into account any secondary images
 
 ========
 Overview
@@ -203,7 +203,7 @@ def main(argv=None):
 
 ############################################################ Get master and ensure no missing bursts
     # Check if master is in date list, and has all bursts. Missing bursts ok
-    # for slaves, but not for master.
+    # for secondarys, but not for master.
     if masterdate:
         #the timedelta below is a fix for midnight error in case of master:
         print('rechecking S1 data for this date')

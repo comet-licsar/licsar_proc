@@ -107,11 +107,11 @@ def rascc(cohfile,mastermli,width,reducfac,logfilename):
     else:
         return True
 
-def cc_wave(difffile,mastermli,slavemli,cohfile,width,logfilename):
+def cc_wave(difffile,mastermli,secondarymli,cohfile,width,logfilename):
     """
         Makes coherence
     """
-    cccall = ['cc_wave',difffile,mastermli,slavemli,cohfile,str(width)]
+    cccall = ['cc_wave',difffile,mastermli,secondarymli,cohfile,str(width)]
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(cccall,stdout=f)
@@ -125,11 +125,11 @@ def cc_wave(difffile,mastermli,slavemli,cohfile,width,logfilename):
     else:
         return True
 
-def SLC_diff_intf(masterslc,slaveslc,masterpar,slavepar,offfile,simfile,difffile,rglks,azlks,logfilename):
+def SLC_diff_intf(masterslc,secondaryslc,masterpar,secondarypar,offfile,simfile,difffile,rglks,azlks,logfilename):
     """
         Makes interferogram
     """
-    intcall = ['SLC_diff_intf',masterslc,slaveslc,masterpar,slavepar,offfile,simfile,difffile,str(rglks),str(azlks),'0','0','0.2','1','1']
+    intcall = ['SLC_diff_intf',masterslc,secondaryslc,masterpar,secondarypar,offfile,simfile,difffile,str(rglks),str(azlks),'0','0','0.2','1','1']
 
     with open(logfilename,'w') as f:
         try:
@@ -144,10 +144,10 @@ def SLC_diff_intf(masterslc,slaveslc,masterpar,slavepar,offfile,simfile,difffile
         return True
 
 
-def phase_sim_orb(masterpar,slavepar,origmasterpar,offfile,hgtfile,simfile,logfilename):
+def phase_sim_orb(masterpar,secondarypar,origmasterpar,offfile,hgtfile,simfile,logfilename):
     """
     """
-    simcall = ['phase_sim_orb',masterpar,slavepar,offfile,hgtfile,
+    simcall = ['phase_sim_orb',masterpar,secondarypar,offfile,hgtfile,
                simfile,origmasterpar,'-','-','1','1']
     with open(logfilename,'w') as f:
         try:
@@ -161,14 +161,14 @@ def phase_sim_orb(masterpar,slavepar,origmasterpar,offfile,hgtfile,simfile,logfi
     else:
         return True
 
-def S1_coreg_overlap(mastertab,slavetab,pair,offfile,offrefine,auxtab,logfilename):
-    """ Estimate azimuth offset between master and slave image used ESD
+def S1_coreg_overlap(mastertab,secondarytab,pair,offfile,offrefine,auxtab,logfilename):
+    """ Estimate azimuth offset between master and secondary image used ESD
     """
     if auxtab == '':
-        overlapcall = ['S1_coreg_overlap',mastertab,slavetab,pair,offfile,offrefine,
+        overlapcall = ['S1_coreg_overlap',mastertab,secondarytab,pair,offfile,offrefine,
                    '0.8','0.01','0.8','1']
     else:
-        overlapcall = ['S1_coreg_overlap',mastertab,slavetab,pair,offfile,offrefine,
+        overlapcall = ['S1_coreg_overlap',mastertab,secondarytab,pair,offfile,offrefine,
                    '0.8','0.01','0.8','1',auxtab]
     with open(logfilename,'w') as f:
         try:
@@ -184,14 +184,14 @@ def S1_coreg_overlap(mastertab,slavetab,pair,offfile,offrefine,auxtab,logfilenam
         return True
 
 
-def S1_coreg_subswath_overlap(mastertab,slavetab,pair,offfile,offrefine,auxtab,logfilename):
+def S1_coreg_subswath_overlap(mastertab,secondarytab,pair,offfile,offrefine,auxtab,logfilename):
     """ Estimate coregistration offset based on the subswath overlap
     """
     if auxtab == '':
-        overlapcall = ['S1_coreg_subswath_overlap',mastertab,slavetab,pair,offfile,offrefine,
+        overlapcall = ['S1_coreg_subswath_overlap',mastertab,secondarytab,pair,offfile,offrefine,
                    '0.8','0.01','0.8','1']
     else:
-        overlapcall = ['S1_coreg_subswath_overlap',mastertab,slavetab,pair,offfile,offrefine,
+        overlapcall = ['S1_coreg_subswath_overlap',mastertab,secondarytab,pair,offfile,offrefine,
                    '0.8','0.01','0.8','1',auxtab]
     with open(logfilename,'w') as f:
         try:
@@ -207,10 +207,10 @@ def S1_coreg_subswath_overlap(mastertab,slavetab,pair,offfile,offrefine,auxtab,l
         return True
 
 
-def create_offset(masterpar,slavepar,offfile,rglks,azlks,logfilename):
+def create_offset(masterpar,secondarypar,offfile,rglks,azlks,logfilename):
     """
     """
-    offsetcall = ['create_offset',masterpar,slavepar,offfile,'1',str(rglks),str(azlks),'0']
+    offsetcall = ['create_offset',masterpar,secondarypar,offfile,'1',str(rglks),str(azlks),'0']
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(offsetcall,stdout=f)
@@ -223,12 +223,12 @@ def create_offset(masterpar,slavepar,offfile,rglks,azlks,logfilename):
     return True
 
 
-def SLC_interp_lt_S1_TOPS(slavetab,slavepar,mastertab,masterpar,lut,mastermlipar,slavemlipar,offpar,slaveRtab,slaveRslc,slaveRpar,logfilename):
+def SLC_interp_lt_S1_TOPS(secondarytab,secondarypar,mastertab,masterpar,lut,mastermlipar,secondarymlipar,offpar,secondaryRtab,secondaryRslc,secondaryRpar,logfilename):
     """ Resampling of SLC based on lookup table and offset file
     """
-    interpcall = ['SLC_interp_lt_ScanSAR',slavetab,slavepar,mastertab,
-                  masterpar,lut,mastermlipar,slavemlipar,offpar,
-                  slaveRtab,slaveRslc,slaveRpar]
+    interpcall = ['SLC_interp_lt_ScanSAR',secondarytab,secondarypar,mastertab,
+                  masterpar,lut,mastermlipar,secondarymlipar,offpar,
+                  secondaryRtab,secondaryRslc,secondaryRpar]
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(interpcall,stdout=f)
@@ -240,11 +240,11 @@ def SLC_interp_lt_S1_TOPS(slavetab,slavepar,mastertab,masterpar,lut,mastermlipar
         return False
     return True
 
-def SLC_interp(slaveslc,masterpar,slavepar, offpar, slaveRslc, slaveRpar,logfilename):
+def SLC_interp(secondaryslc,masterpar,secondarypar, offpar, secondaryRslc, secondaryRpar,logfilename):
     """ Resampling of SLC based on lookup table and offset file
     """
-    interpcall = ['SLC_interp',slaveslc, masterpar,slavepar,
-                  offpar, slaveRslc, slaveRpar]
+    interpcall = ['SLC_interp',secondaryslc, masterpar,secondarypar,
+                  offpar, secondaryRslc, secondaryRpar]
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(interpcall,stdout=f)
@@ -256,18 +256,18 @@ def SLC_interp(slaveslc,masterpar,slavepar, offpar, slaveRslc, slaveRpar,logfile
         return False
     return True
 
-def rdc_trans(mastermlipar,demhgt,slavemlipar,lut,logfilename):
+def rdc_trans(mastermlipar,demhgt,secondarymlipar,lut,logfilename):
     """
     """
-    rdccall = ['rdc_trans',mastermlipar,demhgt,slavemlipar,lut]
+    rdccall = ['rdc_trans',mastermlipar,demhgt,secondarymlipar,lut]
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(rdccall,stdout=f)
         except:
-            print('Something went wrong deriving the lookup table from master to slave geometry. Log file {0}'.format(logfilename))
+            print('Something went wrong deriving the lookup table from master to secondary geometry. Log file {0}'.format(logfilename))
             return False
     if rc != 0:
-        print('Something went wrong deriving the lookup table from master to slave geometry. Log file {0}'.format(logfilename))
+        print('Something went wrong deriving the lookup table from master to secondary geometry. Log file {0}'.format(logfilename))
         return False
     else:
         return True
@@ -844,10 +844,10 @@ def base_calc(SLC_tab, SLC_par, bperp_file, itab, bperp_min, bperp_max, delta_T_
         return False
     return True
 
-def init_offset_orbit(masterpar,slavepar,offfile,logfilename):
+def init_offset_orbit(masterpar,secondarypar,offfile,logfilename):
     """
     """
-    initofforbitcall = ['init_offset_orbit',masterpar,slavepar,offfile]
+    initofforbitcall = ['init_offset_orbit',masterpar,secondarypar,offfile]
     with open(logfilename,'w') as f:
         try:
             rc = subp.check_call(initofforbitcall,stdout=f)
@@ -859,10 +859,10 @@ def init_offset_orbit(masterpar,slavepar,offfile,logfilename):
         return False
     return True
 
-def init_offset(masterfile,slavefile,masterpar,slavepar,offfile,rglks,azlks,logfilename, rwin = '-', azwin = '-',thres='-', stoponerror = True):
+def init_offset(masterfile,secondaryfile,masterpar,secondarypar,offfile,rglks,azlks,logfilename, rwin = '-', azwin = '-',thres='-', stoponerror = True):
     """
     """
-    initoffcall = ['init_offset',masterfile,slavefile,masterpar,slavepar,offfile,str(rglks),str(azlks),'-','-','-','-',str(thres),str(rwin),str(azwin)]
+    initoffcall = ['init_offset',masterfile,secondaryfile,masterpar,secondarypar,offfile,str(rglks),str(azlks),'-','-','-','-',str(thres),str(rwin),str(azwin)]
     errfile = logfilename.replace('.log','.err')
     with open(logfilename,'w') as f:
         with open(errfile,'w') as e:

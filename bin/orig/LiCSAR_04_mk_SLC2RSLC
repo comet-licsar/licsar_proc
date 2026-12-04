@@ -108,92 +108,92 @@ fi
 ###########################################################################################
 ###########################################################################################
 # Coregistration of TOPS SLCs
-# 2. For each slave image, check if there are common bursts
+# 2. For each secondary image, check if there are common bursts
 # 2.1. Overlap is perfect, continue with resampling
-# 2.2. Missing bursts, reshape master and slave, 
+# 2.2. Missing bursts, reshape master and secondary,
 
 width=`awk '$1 == "range_samples:" {print $2}' ${masterslcdir}/${master}.slc.mli.par`; #echo $width
 length=`awk '$1 == "azimuth_lines:" {print $2}' ${masterslcdir}/${master}.slc.mli.par`; #echo $length  
-# Slaves coregistration - Looping over all available SLCs
+# secondarys coregistration - Looping over all available SLCs
 # First we generate the list of dates we want to process. Read the zip list and extract the unique yyyymmdd dates
-#for slave in `cat $zipfile_list | sed 's/.*\///' | awk '{print substr($1,18,8)}' | uniq | sort` ; do
-for slave in `cat $zipfile_list | awk '{print $1}'` ; do
-  rslcdir=RSLC/$slave
-  slcdir=SLC/$slave
-  if [ "$master" == "$slave" ]; then
+#for secondary in `cat $zipfile_list | sed 's/.*\///' | awk '{print substr($1,18,8)}' | uniq | sort` ; do
+for secondary in `cat $zipfile_list | awk '{print $1}'` ; do
+  rslcdir=RSLC/$secondary
+  slcdir=SLC/$secondary
+  if [ "$master" == "$secondary" ]; then
     echo "  Skipping resampling SLC from master orbit"
   else
-    echo "  Working on RSLC/$slave "
-    # Determine the closest slave image that has been already coregistered to perform spectral diversity "maximizing coherence"
-    ls -d RSLC/* | awk '{if($1 != "RSLC/"'"${slave}"'"" && $1 != "RSLC/"'"${master}"'"") print substr($1,6,8)}' > slaves.list
-    slave3=`awk -v c=1 -v t=${slave} 'NR==1{d=$c-t;d=d<0?-d:d;v=$c;next}{m=$c-t;m=m<0?-m:m}m<d{d=m;v=$c}END{print v}' slaves.list`
-    rm -f slaves.list
+    echo "  Working on RSLC/$secondary "
+    # Determine the closest secondary image that has been already coregistered to perform spectral diversity "maximizing coherence"
+    ls -d RSLC/* | awk '{if($1 != "RSLC/"'"${secondary}"'"" && $1 != "RSLC/"'"${master}"'"") print substr($1,6,8)}' > secondarys.list
+    secondary3=`awk -v c=1 -v t=${secondary} 'NR==1{d=$c-t;d=d<0?-d:d;v=$c;next}{m=$c-t;m=m<0?-m:m}m<d{d=m;v=$c}END{print v}' secondarys.list`
+    rm -f secondarys.list
     # Check if there are burst missing 
-    missingbursts=`check_missing_bursts ${polygon_file} ${burstid_file} $slcdir ${slave} ${IW1} ${IW3}`
+    missingbursts=`check_missing_bursts ${polygon_file} ${burstid_file} $slcdir ${secondary} ${IW1} ${IW3}`
     if [ "${missingbursts}" == "0" ]; then
-      echo " Resampling geometrically the slave: $slave"
+      echo " Resampling geometrically the secondary: $secondary"
       if [ ! -d "${rslcdir}" ]; then mkdir ${rslcdir}; fi
       # Make Geometric coregistration only (geometric)
-      echo "  mk_geom_coreg_TOPS $master $slave $masterdemdir ${IW1} ${IW3} $logfile"
-      mk_geom_coreg_TOPS $master $slave $masterdemdir ${IW1} ${IW3} $logfile
+      echo "  mk_geom_coreg_TOPS $master $secondary $masterdemdir ${IW1} ${IW3} $logfile"
+      mk_geom_coreg_TOPS $master $secondary $masterdemdir ${IW1} ${IW3} $logfile
       if [ "$specdiv" == "1" ]; then
-        echo " Resampling slave [$slave]: using spectral diversity master-slave  [${master} - ${slave}]"
-        echo "                            or if available, slave2-slave [${slave3} - ${slave}]"
-        echo "  mk_coreg_TOPS_specdiv $master $slave $width $rlks $azlks $logfile ${IW1} ${IW3} ${slave3}"
-        mk_coreg_TOPS_specdiv $master $slave $width $rlks $azlks $logfile ${IW1} ${IW3} ${slave3}
+        echo " Resampling secondary [$secondary]: using spectral diversity master-secondary  [${master} - ${secondary}]"
+        echo "                            or if available, secondary2-secondary [${secondary3} - ${secondary}]"
+        echo "  mk_coreg_TOPS_specdiv $master $secondary $width $rlks $azlks $logfile ${IW1} ${IW3} ${secondary3}"
+        mk_coreg_TOPS_specdiv $master $secondary $width $rlks $azlks $logfile ${IW1} ${IW3} ${secondary3}
       fi
-      multilookRSLC $slave $rlks $azlks $plotme ${rslcdir}
-      rm -f slaves.list SLC1_tab SLC2_tab RSLC2_tab RSLC3_tab
+      multilookRSLC $secondary $rlks $azlks $plotme ${rslcdir}
+      rm -f secondarys.list SLC1_tab SLC2_tab RSLC2_tab RSLC3_tab
     else
       if [ "${missingbursts}" == "-1" ]; then
-        echo " Skipping ${slave} data product: "
+        echo " Skipping ${secondary} data product: "
         echo "   There seem to be missing bursts, either due to a missing slice product(s) or bad formatted ESA product(s) "
       else
-        echo " Working ${slave} data product: "
+        echo " Working ${secondary} data product: "
         echo "   There seem to be some missing bursts w.r.t. master, trying to fill gaps and resampling. "      
         if [ ! -d "${rslcdir}" ]; then mkdir ${rslcdir} ; fi
         if [ ! -d "${rslcdir}/geo" ]; then mkdir ${rslcdir}/geo ; fi
-        # We require to generate a master for this slave 
-        # Check burst of master against the slave
+        # We require to generate a master for this secondary
+        # Check burst of master against the secondary
         for i in `seq ${IW1} ${IW3}`; do
-          BurstList2CommonBursts.py SLC/${master}/${master}_IW${i}.burstlist $slcdir/${slave}_IW${i}.burstlist >> ${rslcdir}/${master}_IW${i}.commonburst
+          BurstList2CommonBursts.py SLC/${master}/${master}_IW${i}.burstlist $slcdir/${secondary}_IW${i}.burstlist >> ${rslcdir}/${master}_IW${i}.commonburst
         done
-        # Crop the master to the slave size
+        # Crop the master to the secondary size
         echo "mk_recrop SLC/${master}/${master} ${rslcdir}/${master} ${IW1} ${IW3} "
         mk_recrop SLC/${master}/${master} ${rslcdir}/${master} ${IW1} ${IW3} >> $logfile
         echo "multilookSLC $master $rlks $azlks 1 ${rslcdir}"
         multilookSLC $master $rlks $azlks $plotme ${rslcdir}
         # Recreate the dem for the new master
-        echo "masterDEMcrop $master RSLC/${slave} $dem $dempar $outres ${rslcdir}/geo $height_threshold"
-        masterDEMcrop $master RSLC/${slave} $dem $dempar $outres ${rslcdir}/geo $height_threshold >> $logfile
-        # For the moment only Geometrically coregister cropped master and slave
-        echo "mk_geom_coreg_TOPS_recropmaster $master $slave ${rslcdir}/geo ${IW1} ${IW3} $logfile "
-        mk_geom_coreg_TOPS_recropmaster $master $slave ${rslcdir}/geo ${IW1} ${IW3} $logfile 
-        echo "multilookRSLC $slave $rlks $azlks $plotme ${rslcdir}"
-        multilookRSLC $slave $rlks $azlks $plotme ${rslcdir}
-        # Spectral diversity not yet implemented, because that will force us to reshape the slave3 image too!
+        echo "masterDEMcrop $master RSLC/${secondary} $dem $dempar $outres ${rslcdir}/geo $height_threshold"
+        masterDEMcrop $master RSLC/${secondary} $dem $dempar $outres ${rslcdir}/geo $height_threshold >> $logfile
+        # For the moment only Geometrically coregister cropped master and secondary
+        echo "mk_geom_coreg_TOPS_recropmaster $master $secondary ${rslcdir}/geo ${IW1} ${IW3} $logfile "
+        mk_geom_coreg_TOPS_recropmaster $master $secondary ${rslcdir}/geo ${IW1} ${IW3} $logfile
+        echo "multilookRSLC $secondary $rlks $azlks $plotme ${rslcdir}"
+        multilookRSLC $secondary $rlks $azlks $plotme ${rslcdir}
+        # Spectral diversity not yet implemented, because that will force us to reshape the secondary3 image too!
         if [ "$specdiv" == "1" ]; then
-          echo " Resampling slave [$slave]: using spectral diversity master-slave  [${master} - ${slave}]"
-          echo "                            or if available, slave2-slave [${slave3} - ${slave}]"
-          echo "  mk_coreg_TOPS_specdiv $master $slave $width $rlks $azlks $logfile ${IW1} ${IW3} ${slave3}"
-          # Force spectral diversity to master - slave, but not slave3
-          mk_coreg_TOPS_specdiv_crop $master $slave $width $rlks $azlks $logfile ${IW1} ${IW3} 
+          echo " Resampling secondary [$secondary]: using spectral diversity master-secondary  [${master} - ${secondary}]"
+          echo "                            or if available, secondary2-secondary [${secondary3} - ${secondary}]"
+          echo "  mk_coreg_TOPS_specdiv $master $secondary $width $rlks $azlks $logfile ${IW1} ${IW3} ${secondary3}"
+          # Force spectral diversity to master - secondary, but not secondary3
+          mk_coreg_TOPS_specdiv_crop $master $secondary $width $rlks $azlks $logfile ${IW1} ${IW3}
         fi
-        multilookRSLC $slave $rlks $azlks $plotme ${rslcdir}
-        rm -f slaves.list SLC1_tab SLC2_tab RSLC2_tab RSLC3_tab
+        multilookRSLC $secondary $rlks $azlks $plotme ${rslcdir}
+        rm -f secondarys.list SLC1_tab SLC2_tab RSLC2_tab RSLC3_tab
         
-        # Generate a mosaicked slave of the original master size
+        # Generate a mosaicked secondary of the original master size
         # Abandoned: Method 1: a) We first read the indexes of the burst of the master; b) Then identify which bursts are in this 
         # Method 2: 
         # a) Compute the offset in lines between master and cropped master 
         azoffset=`master2mastercrop_offset.sh RSLC/${master}/${master} rslc ${rslcdir}/${master} slc`
-        # b) create a new slave image shifted according the $azoffset to match size of $master (full size)
+        # b) create a new secondary image shifted according the $azoffset to match size of $master (full size)
         #    update the .par files 
-        echo "rslc2rslc.sh RSLC/${master}/${master}.rslc ${rslcdir}/${slave}.rslc $azoffset "
-        rslc2rslc.sh RSLC/${master}/${master} ${rslcdir}/${slave} $azoffset 
-        # c) Multilook the resampled slave slc with the new full master size
-        #echo "multilookRSLC $slave $rlks $azlks $plotme RSLC/${slave}"
-        multilookRSLC $slave $rlks $azlks $plotme ${rslcdir}
+        echo "rslc2rslc.sh RSLC/${master}/${master}.rslc ${rslcdir}/${secondary}.rslc $azoffset "
+        rslc2rslc.sh RSLC/${master}/${master} ${rslcdir}/${secondary} $azoffset
+        # c) Multilook the resampled secondary slc with the new full master size
+        #echo "multilookRSLC $secondary $rlks $azlks $plotme RSLC/${secondary}"
+        multilookRSLC $secondary $rlks $azlks $plotme ${rslcdir}
 
         rm -f ${rslcdir}/${master}_IW*.commonburst SLC1_tab SLC2_tab RSLC2_tab RSLC3_tab offsets
       fi

@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """
-Coregister slave images to master
+Coregister secondary images to master
 
 ========
 Overview
 ========
-This script is part of the main LiCSAR processing chain. It requires step LiCSAR_01_mk_images to have been run successfully on all slaves and the master, and step LiCSAR_01_mk_crop_extDEM to have been finished. This script geocodes the master using the DEM, and coregisters and resamples each slave to the master. A high level overview of the processing parameters and results is given in the main processing directory, named '<framename>-coreg-report.txt'.
+This script is part of the main LiCSAR processing chain. It requires step LiCSAR_01_mk_images to have been run successfully on all secondarys and the master, and step LiCSAR_01_mk_crop_extDEM to have been finished. This script geocodes the master using the DEM, and coregisters and resamples each secondary to the master. A high level overview of the processing parameters and results is given in the main processing directory, named '<framename>-coreg-report.txt'.
 
 =========
 Changelog
@@ -27,19 +27,18 @@ LiCSAR_02_coreg.py -f <framename> -d </path/to/processing/location> -m <masterda
     -j    job id
     -z    zip file list
     -p    polygon file to use
-    -l <file>   File containing a list of dates to coregester in the formaty (YYYYMMDD)
+    -l <file>   File containing a list of dates to coregister in the format YYYYMMDD
     -k    Keep SLCs
-    -C    Delete mosaiced rslc's. This will also reduce the runtime space usuage, but they
-          will have to be recreated from subswathes (so don't use this option with -c)
-    -c    Clean subswathe rslc's. This will reduce the final disk usuage, but will prevent 
-          these dates being used for spectral diversity.
+    -C    Delete mosaiced RSLCs. This will also reduce the runtime space usage, but they
+          will have to be recreated from subswaths
     -T <file> report file to use. Defaults to FRAME-coreg-report.txt
     -R    Force clean recreation of rslcs - by default if it finds an existing lookup table
           it will use this instead
     (-E   little tweaks for eq responder - e.g. skip SD quality check)
     (--skiphei  will skip use of DEM, e.g. in case of Hunga Tonga, the DEM=0 masked most of the caldera)
+    (--skipcoreg will actually skip any coreg offset estimates - SHACS experiment)
 
-guys.. if you work with existing LiCSAR frame, please use -i to prevent re-geocoding
+NOTE! If you work with existing LiCSAR frame, please use -i to prevent re-geocoding (-i would skip regenerating geo folder)
 
 """
 
@@ -86,10 +85,11 @@ def main(argv=None):
     forceRecreate = False
     eidp = False
     skiphei = gc.skiphei
+    skipcoreg = False
 ############################################################ Parse arguments
     try:
         try:
-            opts, args = getopt.getopt(argv[1:], "vhkiCcREl:f:d:m:j:y:z:p:T:", ["version", "help","skiphei"])
+            opts, args = getopt.getopt(argv[1:], "vhkiCcREl:f:d:m:j:y:z:p:T:", ["version", "help","skiphei", "skipcoreg"])
         except getopt.error as msg:
             raise Usage(msg)
         for o, a in opts:
@@ -98,6 +98,10 @@ def main(argv=None):
                 return 0
             elif o == '--skiphei':
                 skiphei = True
+            elif o == '--skipcoreg':
+                skipcoreg = True
+                print('skipping coreg estimates (both ICC and SD)')
+                forceRecreate = True
             elif o == '-v' or o == '--version':
                 print("")
                 print("Current version: %s" % gc.config['VERSION'])
@@ -276,39 +280,39 @@ def main(argv=None):
             if rc > 0:
                 f.write('\nProblem creating a link to master SLC directory in RSLC directory.')
                 return 1
-############################################################ Create list of slave images
+############################################################ Create list of secondary images
     if coregListFile:
-        slavedatelist = list()
+        secondarydatelist = list()
         with open(coregListFile,'r') as f:
             for line in f:
-                slavedatelist.append(dt.datetime.strptime(line.strip(),'%Y%m%d'))
+                secondarydatelist.append(dt.datetime.strptime(line.strip(),'%Y%m%d'))
 
     else:
-        slavelist = [s for s in os.listdir(slcdir) if s != masterdate.strftime('%Y%m%d')]
-        slavedatelist = [dt.datetime.strptime(sd,'%Y%m%d') for sd in slavelist]
+        secondarylist = [s for s in os.listdir(slcdir) if s != masterdate.strftime('%Y%m%d')]
+        secondarydatelist = [dt.datetime.strptime(sd,'%Y%m%d') for sd in secondarylist]
 
-    timedelta = [sd.date()-masterdate for sd in slavedatelist] # difference between slaves and master dates
+    timedelta = [sd.date()-masterdate for sd in secondarydatelist] # difference between secondarys and master dates
     sortix = np.argsort(np.abs(timedelta))
-    slavedatelistsort = [slavedatelist[i] for i in sortix] #sorted differences
+    secondarydatelistsort = [secondarydatelist[i] for i in sortix] #sorted differences
     
-############################################################ Coregister slave images to master
+############################################################ Coregister secondary images to master
     createdRslcs = []
     lutdir = os.path.join(procdir,'LUT')  # changed to expected place
     acqMode = 'iw'
     if framename.split('_')[1] == 'SM':
         acqMode = 'sm'
         print('processing stripmap frame - EXPERIMENTAL')
-    for sd in slavedatelistsort:
+    for sd in secondarydatelistsort:
         if sd.date() == masterdate:
             continue
         lut1 = os.path.join(rslcdir,sd.strftime('%Y%m%d'),masterdate.strftime('%Y%m%d_')+sd.strftime('%Y%m%d.slc.mli.lt'))
         lut2 = os.path.join(lutdir,sd.strftime('%Y%m%d'),masterdate.strftime('%Y%m%d_')+sd.strftime('%Y%m%d.slc.mli.lt'))
         if (os.path.exists(lut1) or os.path.exists(lut2)) and not forceRecreate:
             if acqMode == 'iw':
-                rc = recoreg_slave(sd,slcdir,rslcdir,masterdate,framename,procdir,lq)
+                rc = recoreg_secondary(sd,slcdir,rslcdir,masterdate,framename,procdir,lq)
             else:
                 print('recoregistration for stripmaps is not ready yet, reprocessing instead!')
-                rc = coreg_slave_sm(sd,slcdir,rslcdir,masterdate,framename,procdir,lq, -1)
+                rc = coreg_secondary_sm(sd,slcdir,rslcdir,masterdate,framename,procdir,lq, -1)
             with open(reportfile,'a') as f:
                 if rc == 0:
                     f.write('\nAcquisition {0} has been coregistered correctly.'.format(sd))
@@ -335,9 +339,9 @@ def main(argv=None):
                     f.write('\nAcquisition {0} does not have a lookup table or other LUT-related error'.format(sd))
         else:
             if acqMode == 'iw':
-                rc = coreg_slave(sd,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id, eidp = eidp, skiphei = skiphei)
+                rc = coreg_secondary(sd,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id, eidp = eidp, skiphei = skiphei, skip_any_offset_estimations = skipcoreg)
             else:
-                rc = coreg_slave_sm(sd, slcdir, rslcdir, masterdate, framename, procdir, lq, job_id)
+                rc = coreg_secondary_sm(sd, slcdir, rslcdir, masterdate, framename, procdir, lq, job_id)
             with open(reportfile,'a') as f:
                 if rc == 0:
                     f.write('\nAcquisition {0} has been coregistered correctly.'.format(sd))
@@ -362,12 +366,12 @@ def main(argv=None):
                     f.write('\nAcquisition {0} had a problem during the recropping of the master'.format(sd))
         #if rc == 0:
         if cleandone:
-            slavestr = sd.strftime('%Y%m%d')
+            secondarystr = sd.strftime('%Y%m%d')
             masterstr = masterdate.strftime('%Y%m%d')
-            slaverslcdir = os.path.join(rslcdir,sd.strftime('%Y%m%d'))
+            secondaryrslcdir = os.path.join(rslcdir,sd.strftime('%Y%m%d'))
             #for ext in ['']
-            os.system('rm {0}/{1}.IW?.rslc.[0-9]*.[0-9]* 2>/dev/null'.format(slaverslcdir,slavestr))
-            os.system('rm {0}_{1}.* {1}.* SLC_interp_lt_ScanSAR.* core.* 2>/dev/null'.format(masterstr,slavestr))
+            os.system('rm {0}/{1}.IW?.rslc.[0-9]*.[0-9]* 2>/dev/null'.format(secondaryrslcdir,secondarystr))
+            os.system('rm {0}_{1}.* {1}.* SLC_interp_lt_ScanSAR.* core.* 2>/dev/null'.format(masterstr,secondarystr))
     try:
         lq.close_db_and_tunnel()
     except:

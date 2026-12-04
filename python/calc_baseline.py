@@ -52,9 +52,9 @@ def main(argv=None):
     ifglist = [x for x in os.listdir(ifgdir) if len(x) == 17]
     for ifg in ifglist:
         masterdate = ifg[:8]
-        slavedate = ifg[-8:]
+        secondarydate = ifg[-8:]
         basecall = 'base_orbit {0} {1} - | grep perpendicular'.format(os.path.join(framedir,'RSLC',masterdate,masterdate+'.rslc.par'),
-                                                                      os.path.join(framedir,'RSLC',slavedate,slavedate+'.rslc.par'))
+                                                                      os.path.join(framedir,'RSLC',secondarydate,secondarydate+'.rslc.par'))
         try:
             bperpthis  = subp.check_output(basecall,shell=True).split(':')[1].strip()
         except:

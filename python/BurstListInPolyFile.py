@@ -31,12 +31,12 @@ def commonbursts(master,polygon):
     if ( point_in_poly(master[m_burstID][0],master[m_burstID][1],polygon) ): # if ( point_in_poly(master[m_burstID][0],master[m_burstID][1],polygon) ):
       bn.append(m_burstID+1)
   if bn:
-    bn1 = bn[0]  # 1st Burst ID for the master that matches the slave ones
-    bn2 = bn[-1] # Last Burst ID for the master that matches the slave ones
+    bn1 = bn[0]  # 1st Burst ID for the master that matches the secondary ones
+    bn2 = bn[-1] # Last Burst ID for the master that matches the secondary ones
     return bn1, bn2
   else:
-    bn1 = 0  # 1st Burst ID for the master that matches the slave ones
-    bn2 = 0  # Last Burst ID for the master that matches the slave ones
+    bn1 = 0  # 1st Burst ID for the master that matches the secondary ones
+    bn2 = 0  # Last Burst ID for the master that matches the secondary ones
     return bn1, bn2
 
 def usage():

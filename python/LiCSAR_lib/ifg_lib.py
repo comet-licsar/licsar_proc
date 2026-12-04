@@ -15,9 +15,9 @@ import global_config as gc
 ################################################################################
 #Make interferograms functions
 ################################################################################
-def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, rglks = gc.rglks, azlks = gc.azlks, geo = True, skiphei = gc.skiphei, coh_from_ifgmag = gc.coh_from_ifgmag):
+def make_interferogram(origmasterdate,masterdate,secondarydate,procdir, lq, job_id, rglks = gc.rglks, azlks = gc.azlks, geo = True, skiphei = gc.skiphei, coh_from_ifgmag = gc.coh_from_ifgmag):
     """
-    Makes a singular interferogram between the SLC on given master and slave dates.
+    Makes a singular interferogram between the SLC on given master and secondary dates.
     """
 ############################################################ Get orig. master slc
     mastermli = os.path.join(procdir,'SLC',
@@ -32,13 +32,13 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
 
 ############################################################ Create interferogram name
     pair = '{0}_{1}'.format(masterdate.strftime('%Y%m%d'),
-                            slavedate.strftime('%Y%m%d'))
+                            secondarydate.strftime('%Y%m%d'))
     print('Computing interferogram {0}'.format(pair))
 
 ############################################################ Create a log with basic ifg info
     qualityfile=os.path.join(procdir,'log','ifg_quality_'+
                               masterdate.strftime('%Y%m%d')+'_'+
-                              slavedate.strftime('%Y%m%d')+'.log')
+                              secondarydate.strftime('%Y%m%d')+'.log')
     with open(qualityfile, "a") as myfile:
             myfile.write("Basic interferogram information: \n")
     
@@ -54,7 +54,7 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
     else:
         os.mkdir(ifgthisdir)
 ############################################################ remosaicking RSLCs (may not exist)
-    for pomdate in [masterdate.strftime('%Y%m%d'),slavedate.strftime('%Y%m%d')]:
+    for pomdate in [masterdate.strftime('%Y%m%d'),secondarydate.strftime('%Y%m%d')]:
         if (not is_non_zero_file(os.path.join(procdir,'RSLC',pomdate,pomdate+'.rslc.par'))) \
             or (not os.path.exists(os.path.join(procdir,'RSLC',pomdate,pomdate+'.rslc'))):
                 regenerate_mosaic(pomdate, procdir, rglks, azlks, mastertab)
@@ -65,12 +65,12 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
     masterpar = os.path.join(procdir,'RSLC',
                          masterdate.strftime('%Y%m%d'),
                          masterdate.strftime('%Y%m%d')+'.rslc.par')
-    slavepar = os.path.join(procdir,'RSLC',
-                        slavedate.strftime('%Y%m%d'),
-                        slavedate.strftime('%Y%m%d')+'.rslc.par')
+    secondarypar = os.path.join(procdir,'RSLC',
+                        secondarydate.strftime('%Y%m%d'),
+                        secondarydate.strftime('%Y%m%d')+'.rslc.par')
     logfilename = os.path.join(procdir,'log','create_offset_{0}.log'.format(pair))
     
-    if not create_offset(masterpar,slavepar,offsetfile,rglks,azlks,logfilename):
+    if not create_offset(masterpar,secondarypar,offsetfile,rglks,azlks,logfilename):
         print('\nERROR:', file=sys.stderr)
         print('\nSomething went wrong with creating the offset file {0}.'.format(offsetfile), file=sys.stderr)
         shutil.rmtree(ifgthisdir)
@@ -91,7 +91,7 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
     #        print('recomputing hgt file for custom looks')
     #        
     print('Estimating topographic phase...')
-    if not phase_sim_orb(masterpar,slavepar,origmasterpar,offsetfile,hgtfile,simfile,logfilename):
+    if not phase_sim_orb(masterpar,secondarypar,origmasterpar,offsetfile,hgtfile,simfile,logfilename):
         print('\nERROR:', file=sys.stderr)
         print('\nSomething went wrong with estimating the topographic phase estimation.', file=sys.stderr)
         shutil.rmtree(ifgthisdir)
@@ -101,10 +101,10 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
     print('Forming interferogram...')
     difffile = os.path.join(ifgthisdir,pair+'.diff')
     logfilename = os.path.join(procdir,'log','SLC_diff_intf_{0}.log'.format(pair))
-    if not SLC_diff_intf(masterpar[:-4],slavepar[:-4],masterpar,slavepar,offsetfile,simfile,difffile,rglks,azlks,logfilename):
+    if not SLC_diff_intf(masterpar[:-4],secondarypar[:-4],masterpar,secondarypar,offsetfile,simfile,difffile,rglks,azlks,logfilename):
         print('\nERROR:', file=sys.stderr)
         print('\nSomething went wrong during the interferogram formation.', file=sys.stderr)
-        print('try yourself by: SLC_diff_intf '+masterpar[:-4]+' '+slavepar[:-4]+' '+masterpar+' '+slavepar+' '+offsetfile+' '+simfile+' '+difffile+' '+str(rglks)+' '+str(azlks))
+        print('try yourself by: SLC_diff_intf '+masterpar[:-4]+' '+secondarypar[:-4]+' '+masterpar+' '+secondarypar+' '+offsetfile+' '+simfile+' '+difffile+' '+str(rglks)+' '+str(azlks))
         shutil.rmtree(ifgthisdir)
         return 3
 
@@ -120,19 +120,19 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
 ############################################################ Log IFG to Database
     if job_id != -1:
         print('About to insert new IFG product with job_id: %d' % job_id)
-        lq.set_new_ifg_product(job_id, masterpar[:-4],slavepar[:-4], difffile)
+        lq.set_new_ifg_product(job_id, masterpar[:-4],secondarypar[:-4], difffile)
 
 ############################################################ Estimate coherence
     mastermli = os.path.join(procdir,'RSLC',
                              masterdate.strftime('%Y%m%d'),
                              masterdate.strftime('%Y%m%d')+'.rslc.mli')
-    slavemli = os.path.join(procdir,'RSLC',
-                             slavedate.strftime('%Y%m%d'),
-                             slavedate.strftime('%Y%m%d')+'.rslc.mli')
+    secondarymli = os.path.join(procdir,'RSLC',
+                             secondarydate.strftime('%Y%m%d'),
+                             secondarydate.strftime('%Y%m%d')+'.rslc.mli')
     #get baselines information to the qualityfile
     #templog = procdir+'/log/tmp_base.log'
-    templog = procdir+'/log/tmp_base_'+masterdate.strftime('%Y%m%d')+'_'+slavedate.strftime('%Y%m%d')+'.log'
-    pom = os.system('base_orbit '+mastermli+'.par '+slavemli+'.par - > '+templog)
+    templog = procdir+'/log/tmp_base_'+masterdate.strftime('%Y%m%d')+'_'+secondarydate.strftime('%Y%m%d')+'.log'
+    pom = os.system('base_orbit '+mastermli+'.par '+secondarymli+'.par - > '+templog)
     with open(qualityfile, "a") as myfile:
             myfile.write(grep1('perpendicular', templog))
             myfile.write(grep1('parallel', templog))
@@ -146,7 +146,7 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
         rc = os.system('cpx_to_real {0} {1} {2} 2 >/dev/null 2>/dev/null'.format(difffile, cohfile, width))
     else:
         logfilename  = os.path.join(procdir,'log','cc_wave_{0}.log'.format(pair))
-        if not cc_wave(difffile,mastermli,slavemli,cohfile,width,logfilename):
+        if not cc_wave(difffile,mastermli,secondarymli,cohfile,width,logfilename):
             print('\nERROR:', file=sys.stderr)
             print('\nSomething went wrong during the coherence estimation.', file=sys.stderr)
             shutil.rmtree(ifgthisdir)
@@ -177,7 +177,7 @@ def make_interferogram(origmasterdate,masterdate,slavedate,procdir, lq, job_id, 
         rc = geocode_ifg(procdir, pair)
 ############################################################ Log coherence to database
     if job_id != -1:
-        lq.set_new_coherence_product(job_id, masterpar[:-4], slavepar[:-4], difffile)
+        lq.set_new_coherence_product(job_id, masterpar[:-4], secondarypar[:-4], difffile)
     return 0
 
 
@@ -207,7 +207,7 @@ def regenerate_mosaic(pomdate, procdir, rglks, azlks, mastertab):
     swathlist.sort()
     rc, msg = make_SLC_tab(rslctab,filename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave resampled tab file...')
+        print('Something went wrong creating the secondary resampled tab file...')
         return 1
     SLC_mosaic_S1_TOPS(rslctab,filename,rglks,azlks,logfile,mastertab)
     #somehow, the multilooking is not performed!!! (but maybe it is just that we have to be in the procdir?)
@@ -288,6 +288,6 @@ def make_interferograms_list(procdir, origmasterdate, bperpfile):
                 mdate = line.split()[1]
                 sdate = line.split()[2]
                 masterdate = dt.date(int(mdate[:4]),int(mdate[4:6]),int(mdate[6:8]))
-                slavedate = dt.date(int(sdate[:4]),int(sdate[4:6]),int(sdate[6:8]))
-                make_interferogram(origmasterdate,masterdate,slavedate,procdir, -1)
+                secondarydate = dt.date(int(sdate[:4]),int(sdate[4:6]),int(sdate[6:8]))
+                make_interferogram(origmasterdate,masterdate,secondarydate,procdir, -1)
 

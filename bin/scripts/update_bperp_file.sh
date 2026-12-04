@@ -17,7 +17,7 @@ mk_bperp_file.sh
 
 if [ ! -f $pub_bperp ]; then
  echo "generating baselines file in "$pub_bperp
- #echo "master    slave     bperp   btemp" > $pub_bperp
+ #echo "master    secondary     bperp   btemp" > $pub_bperp
  cp baselines $pub_bperp
 else
  echo "updating baselines file in "$pub_bperp
@@ -30,7 +30,7 @@ else
   cp $pub_bperp temp_baselines; chmod 777 temp_baselines
   #getting rid of potential nomaster error here:
   sed '/^0.0000/d' baselines >> temp_baselines
-  #echo "master    slave     bperp   btemp" > $pub_bperp
+  #echo "master    secondary     bperp   btemp" > $pub_bperp
   #sometimes there can be two/more different bperp lines. so 'sort -u' would not help, awk is very fast in here..
   awk -F" " '!_[$2]++' temp_baselines > $pub_bperp
   #sort -u temp_baselines > $pub_bperp

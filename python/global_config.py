@@ -19,6 +19,10 @@ azlks = 4
 outres = 0.001
 #outres = 0.0005 #this value is safe (max) to geocode ifgs as they are 20/4 multilooked
 
+# coreg fine tuning
+iter_icc = 1
+iter_sd = 2
+
 #alpha value and window used for spatial filtering by GAMMA's adf
 adf_alpha = 1
 adf_window = 32

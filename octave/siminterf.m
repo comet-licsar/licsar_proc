@@ -8,12 +8,12 @@ function [interf, DEM, noise, coherence, watermask] = siminterf(Bperp,fracdim,wa
 %   or an input matrix (iii). The range pixel spacing of the DEM is 80 meters.
 %
 %   The algorithm used radarcodes the DEM per line by computing the slant
-%   range r to master and slave satellite for each point of the DEM, yielding
+%   range r to master and secondary satellite for each point of the DEM, yielding
 %   a function phase(r). This function is interpolated to a regular grid
 %   (radar range pixel coordinate system). Zero Doppler data is assumed,
 %   thus the azimuth coordinates are equal in both systems. The phase of 
 %   the 'flat Earth' is computed using a far field approximation, and
-%   subtracted by default. To compute r, the position of master and slave
+%   subtracted by default. To compute r, the position of master and secondary
 %   satellite are fixed by using a certain Bperp and baseline orientation.
 %   The range, incidence angle to the first terrain point, and the wavelength
 %   are also fixed. The orbits are assumed not to converge (easy to simulate.)
@@ -253,7 +253,7 @@ disp(['First range bin at:     ', num2str(round(rangegrid(1))./1e3), ' km']);
 disp(['Last range bin at       ', num2str(round(rangegrid(numpixels))./1e3), ' km']);
 
 
-%%% Compute range diff to slave satellite
+%%% Compute range diff to secondary satellite
 %%% Assume range to first bin of DEM = R1
 %%% use local coord. sytem to compute range to master
 %satH = cos(theta) .* R1 + DEM(1,1);
@@ -269,8 +269,8 @@ xsqr   = x.^2;
 % and compute interferometric phase, flat earth corrected.
 % refphase may be wrong, but trend should be ok this way.
 %%%range2master = sqrt(sat1_y.^2 + xsqr);
-%%%range2slave  = sqrt(sat2_y.^2 + x2sqr);
-%%%refphase     = pi4divlam .* (range2slave-range2master);
+%%%range2secondary  = sqrt(sat2_y.^2 + x2sqr);
+%%%refphase     = pi4divlam .* (range2secondary-range2master);
 if ( dorefpha == 0 )
 %%%  %refphase = zeros(size(refphase));
 %%%  refphase = 0.;
@@ -292,8 +292,8 @@ for linenum=1:size(DEM,1)
   y            = sat1_y-DEM(linenum,:);
   range2master = sqrt(y.^2+xsqr);
   y2           = sat2_y-DEM(linenum,:);
-  range2slave  = sqrt(y2.^2+x2sqr);
-  phase = pi4divlam .* (range2slave-range2master);
+  range2secondary  = sqrt(y2.^2+x2sqr);
+  phase = pi4divlam .* (range2secondary-range2master);
 
   if ( dorefpha ~= 0 )% 			subtract it
     tantheta = x./y2;
@@ -301,14 +301,14 @@ for linenum=1:size(DEM,1)
     x2_0     = x - deltax;
     %refpharangemaster = range2master; (approx...)
     refpharangemaster = sqrt(sat1_y.^2 +  x2_0.^2);
-    refpharangeslave  = sqrt(sat2_y.^2 + (x2_0-sat2_x).^2);
-    refphase = pi4divlam .* (refpharangeslave-refpharangemaster);
+    refpharangesecondary  = sqrt(sat2_y.^2 + (x2_0-sat2_x).^2);
+    refphase = pi4divlam .* (refpharangesecondary-refpharangemaster);
 
     phase = phase - refphase;
 %not ok.
-%    phase = pi4divlam .* (refpharange2slave-range2slave);
+%    phase = pi4divlam .* (refpharange2secondary-range2secondary);
 %  else
-%    phase = pi4divlam .* (range2slave-range2master);
+%    phase = pi4divlam .* (range2secondary-range2master);
   end
 
   %%% Interpolate p to grid rangebins

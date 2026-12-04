@@ -295,9 +295,9 @@ def check_timescan(check_coh_file, thres1 = 0.01):
     return badifgs_timescan
 
 
-def duration(tmaster, tslave):
+def duration(tmaster, tsecondary):
     t1 = datetime.datetime.strptime(tmaster, "%Y%m%d")
-    t2 = datetime.datetime.strptime(tslave, "%Y%m%d")
+    t2 = datetime.datetime.strptime(tsecondary, "%Y%m%d")
     return (t2 - t1).days
 
 
@@ -312,8 +312,8 @@ def func1(lim1, lim2):
 def get_stats(path, ifg):
     #cctif, unwtif, ):
     tmaster = ifg[0:8]
-    tslave =  ifg[9:17]
-    Bt = duration(tmaster,tslave)
+    tsecondary =  ifg[9:17]
+    Bt = duration(tmaster,tsecondary)
     cctif = os.path.join(path,ifg+'.geo.cc.tif')
     unwtif = os.path.join(path,ifg+'.geo.unw.tif')
     try:

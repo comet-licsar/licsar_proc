@@ -508,7 +508,7 @@ def process_frame_volcano(options):
                     file.endswith('sltd.geo.tif') ):
                 filecrop = volcano + '_' + file
                 masterdate = filecrop[len(volcano) + 1:len(volcano) + 9]
-                slavedate = filecrop[len(volcano) + 10:len(volcano) + 18]
+                secondarydate = filecrop[len(volcano) + 10:len(volcano) + 18]
                 if (file.endswith('mli.tif') | file.endswith('sltd.geo.tif') ):
                     output_file = os.path.join(direpoch, filecrop)
                 else:
@@ -561,7 +561,7 @@ def process_frame_volcano(options):
                         continue
                     filecrop = volcano + '_' + file
                     masterdate = filecrop[len(volcano) + 1:len(volcano) + 9]
-                    slavedate = filecrop[len(volcano) + 10:len(volcano) + 18]
+                    secondarydate = filecrop[len(volcano) + 10:len(volcano) + 18]
                     if file.endswith('cc.tif'):
                         if max_data > 2:
                             call([
@@ -606,9 +606,9 @@ def process_frame_volcano(options):
         output_unw = os.path.join(dirtif, unwcor_file)
         output_GACOS = os.path.join(dirtif, GACOS_file)
         masterdate = file[len(volcano) + 1:len(volcano) + 9]
-        slavedate = file[len(volcano) + 10:len(volcano) + 18]
+        secondarydate = file[len(volcano) + 10:len(volcano) + 18]
         file1 = volcano + '_' + masterdate + '.sltd.geo.tif'
-        file2 = volcano + '_' + slavedate + '.sltd.geo.tif'
+        file2 = volcano + '_' + secondarydate + '.sltd.geo.tif'
         input_file1 = os.path.join(direpoch, file1)
         input_file2 = os.path.join(direpoch, file2)
         if not os.path.isfile(output_GACOS):
@@ -641,10 +641,10 @@ def process_frame_volcano(options):
             pngfile = file[:-7] + 'pha_unw_coh.png'
             output_png = os.path.join(dirpng, pngfile)
             masterdate = pngfile[len(volcano) + 1:len(volcano) + 9]
-            slavedate = pngfile[len(volcano) + 10:len(volcano) + 18]
+            secondarydate = pngfile[len(volcano) + 10:len(volcano) + 18]
             titlename = (
                     masterdate[0:4] + '-' + masterdate[4:6] + '-' + masterdate[6:8] +
-                    '    ' + slavedate[0:4] + '-' + slavedate[4:6] + '-' + slavedate[6:8]
+                    '    ' + secondarydate[0:4] + '-' + secondarydate[4:6] + '-' + secondarydate[6:8]
             )
             pngfile2 = file[:-7] + 'GACOS_correction.png'
             output_png2 = os.path.join(dirpng, pngfile2)
@@ -1036,7 +1036,7 @@ def process_frame_volcano(options):
         masterdate = [
             x[len(volcano) + 1:(len(volcano) + 9)] for x in pha_files
         ]
-        slavedate = [
+        secondarydate = [
             y[(len(volcano) + 10):(len(volcano) + 18)] for y in pha_files
         ]
         diff1 = [
@@ -1045,7 +1045,7 @@ def process_frame_volcano(options):
         ]
         diff2 = [
             (today - (datetime.datetime.strptime(i, '%Y%m%d'))).days
-            for i in slavedate
+            for i in secondarydate
         ]
         diff = [diff1[i] + diff2[i] for i in range(len(diff1))]
         nlesser = heapq.nsmallest(3, diff)

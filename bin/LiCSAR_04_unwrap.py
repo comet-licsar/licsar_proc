@@ -5,7 +5,7 @@ Unwrap interferograms
 ========
 Overview
 ========
-This script is part of the main LiCSAR processing chain. It requires LiCSAR_03_mk_ifgs.py to have been completed successfully for all slaves. This script filters the wrapped interferograms and performs the unwrapping
+This script is part of the main LiCSAR processing chain. It requires LiCSAR_03_mk_ifgs.py to have been completed successfully for all secondarys. This script filters the wrapped interferograms and performs the unwrapping
 
 =========
 Changelog

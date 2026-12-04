@@ -228,12 +228,12 @@ def get_dem_size(demfile):
 ################################################################################
 #Mosiac rslc
 ################################################################################
-def mosaic_rslc(procdir,slavedate,masterdate,rglks,azlks,swathlist):
+def mosaic_rslc(procdir,secondarydate,masterdate,rglks,azlks,swathlist):
     """
     Wraps around SLC_mosaic_S1_TOPS - to mosaic subswathes into a single rslc
     """
     masterrslcdir = os.path.join(procdir,'RSLC',masterdate.strftime('%Y%m%d'))
-    slaverslcdir = os.path.join(procdir,'RSLC',slavedate.strftime('%Y%m%d'))
+    secondaryrslcdir = os.path.join(procdir,'RSLC',secondarydate.strftime('%Y%m%d'))
     #master tab file
     masterslctab = os.path.join(procdir,'tab',masterdate.strftime('%Y%m%d')+'_tab')
     masterfilename = os.path.join(masterrslcdir,masterdate.strftime('%Y%m%d')+'.rslc')
@@ -241,15 +241,15 @@ def mosaic_rslc(procdir,slavedate,masterdate,rglks,azlks,swathlist):
     if rc > 0:
         print('Something went wrong creating the master tab file...')
         return 1
-    #slave slc tab file
-    slaverslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'_tab')
-    slavefilename = os.path.join(slaverslcdir,slavedate.strftime('%Y%m%d')+'.rslc')
-    rc, msg = make_SLC_tab(slaverslctab,slavefilename,swathlist)
+    #secondary slc tab file
+    secondaryrslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'_tab')
+    secondaryfilename = os.path.join(secondaryrslcdir,secondarydate.strftime('%Y%m%d')+'.rslc')
+    rc, msg = make_SLC_tab(secondaryrslctab,secondaryfilename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave tab file...')
+        print('Something went wrong creating the secondary tab file...')
         return 1
-    logfile = os.path.join(procdir,'log',"mosaic_rslc_{0}.log".format(slavedate.strftime('%Y%m%d')))
-    if SLC_mosaic_S1_TOPS(slaverslctab,slavefilename,rglks,azlks,logfile,mastertab=masterslctab):
+    logfile = os.path.join(procdir,'log',"mosaic_rslc_{0}.log".format(secondarydate.strftime('%Y%m%d')))
+    if SLC_mosaic_S1_TOPS(secondaryrslctab,secondaryfilename,rglks,azlks,logfile,mastertab=masterslctab):
         return 0
     else:
         return 1
@@ -257,32 +257,32 @@ def mosaic_rslc(procdir,slavedate,masterdate,rglks,azlks,swathlist):
 ################################################################################
 #Rebuild mosaiced rslc
 ################################################################################
-def rebuild_rslc(procdir,slavedate,masterdate,rglks,azlks):
+def rebuild_rslc(procdir,secondarydate,masterdate,rglks,azlks):
     """
-    Recreates (mosaics) a rslc from the subswathe rslc's iff the slave rslc doesn't
+    Recreates (mosaics) a rslc from the subswathe rslc's iff the secondary rslc doesn't
     exist. 
     """
     masterrslcdir = os.path.join(procdir,'RSLC',masterdate.strftime('%Y%m%d'))
-    slaverslcdir = os.path.join(procdir,'RSLC',slavedate.strftime('%Y%m%d'))
+    secondaryrslcdir = os.path.join(procdir,'RSLC',secondarydate.strftime('%Y%m%d'))
     masterIWRSLC = glob(masterrslcdir+masterdate.strftime('/%Y%m%d.IW[1-3].rslc'))
-    slaveIWRSLC = glob(slaverslcdir+slavedate.strftime('/%Y%m%d.IW[1-3].rslc'))
-    slaverslc = os.path.join(slaverslcdir,slavedate.strftime('%Y%m%d.rslc'))
-    if os.path.exists(slaverslc):
-        print("slave rslc already exists")
+    secondaryIWRSLC = glob(secondaryrslcdir+secondarydate.strftime('/%Y%m%d.IW[1-3].rslc'))
+    secondaryrslc = os.path.join(secondaryrslcdir,secondarydate.strftime('%Y%m%d.rslc'))
+    if os.path.exists(secondaryrslc):
+        print("secondary rslc already exists")
         return 3
-    if masterIWRSLC and slaveIWRSLC:
+    if masterIWRSLC and secondaryIWRSLC:
         swathlist = list()
-        for siwr in slaveIWRSLC:
+        for siwr in secondaryIWRSLC:
             mtch = re.search(r'.*(IW[1-3]).*',siwr)
             swathlist.append(mtch.groups()[0])
         swathlist.sort()
-        if mosaic_rslc(procdir,slavedate,masterdate,rglks,azlks,swathlist):
+        if mosaic_rslc(procdir,secondarydate,masterdate,rglks,azlks,swathlist):
             return 1
         else:
             print("Succesfully rebuilt rslc from subswath rslcs")
             return 0
     else:
-        print("Could not find master or slave IW*.rslc, to remosaic")
+        print("Could not find master or secondary IW*.rslc, to remosaic")
         return 2
 
 ################################################################################
@@ -296,17 +296,17 @@ def get_mli_size(mlifile):
     return [int(width),int(length)]
 
 ################################################################################
-# Co-register slave function
+# Co-register secondary function
 ################################################################################
-#def coreg_slave_common(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id):
-def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,slaverslcdir,slaveslctab,slaverfilename,slave3tab,qualityfile,crop = False):
+#def coreg_secondary_common(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id):
+def coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,secondaryslcdir,secondaryrslcdir,secondaryslctab,secondaryrfilename,secondary3tab,qualityfile,crop = False):
     if not crop:
         croptext=''
         geodir = os.path.join(procdir,'geo')
         masterslctab = os.path.join(procdir,'tab',masterdate.strftime('%Y%m%d')+'_tab')
     else:
-        croptext='_crop_'+slavedate.strftime('%Y%m%d')
-        geodir = os.path.join(slaverslcdir,'geo')
+        croptext='_crop_'+secondarydate.strftime('%Y%m%d')
+        geodir = os.path.join(secondaryrslcdir,'geo')
         masterslctab = os.path.join(procdir,'tab',masterdate.strftime('%Y%m%d')+'crop_tab')
     mastermli = os.path.join(masterrslcdir,
                              masterdate.strftime('%Y%m%d')+croptext+'.rslc.mli')
@@ -318,33 +318,33 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     masterpar = os.path.join(masterrslcdir,
                              masterdate.strftime('%Y%m%d')+croptext+'.rslc.par')
     masterslcfilename = os.path.join(masterrslcdir,masterdate.strftime('%Y%m%d')+croptext+'.rslc')
-    #slave mli param file path
-    slavemlipar = os.path.join(slaveslcdir,
-                            slavedate.strftime('%Y%m%d')+'.slc.mli.par')
+    #secondary mli param file path
+    secondarymlipar = os.path.join(secondaryslcdir,
+                            secondarydate.strftime('%Y%m%d')+'.slc.mli.par')
     #master param file path
-    slavepar = os.path.join(slaveslcdir,
-                            slavedate.strftime('%Y%m%d')+'.slc.par')
-    slaverslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'R_tab')
+    secondarypar = os.path.join(secondaryslcdir,
+                            secondarydate.strftime('%Y%m%d')+'.slc.par')
+    secondaryrslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'R_tab')
     #DEM height file
     demhgt = os.path.join(geodir,masterdate.strftime('%Y%m%d')+croptext+'.hgt')
     #lookup table path
-    lut = os.path.join(slaverslcdir,
+    lut = os.path.join(secondaryrslcdir,
                        masterdate.strftime('%Y%m%d')+'_'+
-                       slavedate.strftime('%Y%m%d')+'.slc.mli.lt')
+                       secondarydate.strftime('%Y%m%d')+'.slc.mli.lt')
     logfile = os.path.join(procdir,'log','rdc_trans_'+
                            masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d')+'.log')
-    #create lookup table from master and slave mli par and master height file
+                           secondarydate.strftime('%Y%m%d')+'.log')
+    #create lookup table from master and secondary mli par and master height file
     print('Performing the geometric coregistration...')
-    if not rdc_trans(mastermlipar,demhgt,slavemlipar,lut,logfile):
+    if not rdc_trans(mastermlipar,demhgt,secondarymlipar,lut,logfile):
         print("\nError:", file=sys.stderr)
         print("Something went wrong during geometric coregistration.", file=sys.stderr)
         return 2
     ###########################################################################################################
     #ML: to reflect gamma 'recipe' from 20181130 (and previous but.. still not reflected version)
     # we will iterate already the mli-based improvements to reach 0.01 px
-    pair = os.path.join(slaverslcdir,masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d'))
+    pair = os.path.join(secondaryrslcdir,masterdate.strftime('%Y%m%d')+'_'+
+                           secondarydate.strftime('%Y%m%d'))
     #offset parameter file path
     offfile = pair+'.off'
     dofffile = pair+'.doff'
@@ -357,8 +357,8 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     #setting logfile and going on
     logfile_offset = os.path.join(procdir,'log','create_offset_'+
                            masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d')+'.log')
-    if not create_offset(masterpar,slavepar,offfile,str(gc.rglks),
+                           secondarydate.strftime('%Y%m%d')+'.log')
+    if not create_offset(masterpar,secondarypar,offfile,str(gc.rglks),
                          str(gc.azlks),logfile_offset):
         print("\nError:", file=sys.stderr)
         print("Something went wrong creating the offset file.", file=sys.stderr)
@@ -371,16 +371,16 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     shutil.copyfile(offfile,offfile+'.start')
     print('Resampling image...')
     #print('(ETA 18 minutes)')
-    if not SLC_interp_lt_S1_TOPS(slaveslctab,slavepar,masterslctab,
-                                     masterpar,lut,mastermlipar,slavemlipar,
-                                     offfile+'.start',slaverslctab,slaverfilename,
-                                     slaverfilename+'.par',logfile):
+    if not SLC_interp_lt_S1_TOPS(secondaryslctab,secondarypar,masterslctab,
+                                     masterpar,lut,mastermlipar,secondarymlipar,
+                                     offfile+'.start',secondaryrslctab,secondaryrfilename,
+                                     secondaryrfilename+'.par',logfile):
         print("\nError:", file=sys.stderr)
-        print("Something went wrong resampling the slave SLC", file=sys.stderr)
+        print("Something went wrong resampling the secondary SLC", file=sys.stderr)
         return 3
     #we are using some temporary dofffile here, not sure why but was in gamma..
     if os.path.exists(dofffile): os.remove(dofffile)
-    if not create_offset(masterpar,slaverfilename+'.par',dofffile,str(gc.rglks),
+    if not create_offset(masterpar,secondaryrfilename+'.par',dofffile,str(gc.rglks),
                      str(gc.azlks),logfile_offset):
         print("\nError:", file=sys.stderr)
         print("Something went wrong creating the offset file.", file=sys.stderr)
@@ -388,9 +388,9 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     #we do offset tracking between SLC images using intensity cross-correlation
     logfile = os.path.join(procdir,'log','offset_pwr_tracking_'+
                        masterdate.strftime('%Y%m%d')+'_'+
-                       slavedate.strftime('%Y%m%d')+'.log')
+                       secondarydate.strftime('%Y%m%d')+'.log')
     #2 minutes
-    if not offset_pwr_tracking(masterslcfilename,slaverfilename,masterpar,slaverfilename+'.par',
+    if not offset_pwr_tracking(masterslcfilename,secondaryrfilename,masterpar,secondaryrfilename+'.par',
                      dofffile,pair,rstep,azstep,logfile):
         print("\nError:", file=sys.stderr)
         print("Something went wrong with offset tracking.", file=sys.stderr)
@@ -416,7 +416,7 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     logfile = os.path.join(procdir,'log',
                    'create_diff_par_'+
                    masterdate.strftime('%Y%m%d')+'_'+
-                   slavedate.strftime('%Y%m%d')+'.log')
+                   secondarydate.strftime('%Y%m%d')+'.log')
     #this indeed looks weird, but probably is only a gamma 'trick' to create a zero-filled template
     #ETA 1 minute
     if not create_diff_par(mastermlipar,mastermlipar,pair+'.diff_par','1','0',logfile):
@@ -451,21 +451,21 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     #
     #
     ####### These lines may be used just once? Only for master, before all the coregs start
-    mazpoly=os.path.join(slaverslcdir,masterdate.strftime('%Y%m%d')+'.az_ovr.poly')
+    mazpoly=os.path.join(secondaryrslcdir,masterdate.strftime('%Y%m%d')+'.az_ovr.poly')
     if os.path.exists(mazpoly): os.remove(mazpoly)
     logfile = os.path.join(procdir,'log',
                    'S1_poly_overlap_{0}.log'.format(masterdate.strftime('%Y%m%d')
-                   +'_'+slavedate.strftime('%Y%m%d')))
+                   +'_'+secondarydate.strftime('%Y%m%d')))
     #ETA 1 min
     if not S1_poly_overlap(masterslctab,str(gc.rglks),str(gc.azlks),mazpoly,'1',logfile):
         # Error in lookup table refining
         print("\nError:", file=sys.stderr)
         print("Something went wrong using S1_poly_overlap", file=sys.stderr)
         return 4
-    mazovr=os.path.join(slaverslcdir,masterdate.strftime('%Y%m%d')+'.az_ovr')
+    mazovr=os.path.join(secondaryrslcdir,masterdate.strftime('%Y%m%d')+'.az_ovr')
     logfile = os.path.join(procdir,'log',
                    'polymath_{0}.log'.format(masterdate.strftime('%Y%m%d')
-                   +'_'+slavedate.strftime('%Y%m%d')))
+                   +'_'+secondarydate.strftime('%Y%m%d')))
     if not poly_math(mastermli,mazovr,str(mliwidth),mazpoly,logfile):
         # Error in lookup table refining
         print("\nError:", file=sys.stderr)
@@ -474,16 +474,16 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     # maybe should be here?
     logfile = os.path.join(procdir,'log',
                    'raspwr_{0}.log'.format(masterdate.strftime('%Y%m%d')
-                   +'_'+slavedate.strftime('%Y%m%d')))
+                   +'_'+secondarydate.strftime('%Y%m%d')))
     #ETA 2 minutes
     if not raspwr(mazovr,str(mliwidth),'1','1',mazovr+'.ras',logfile):
         print("\nError:", file=sys.stderr)
         print("Something went wrong using raspwr", file=sys.stderr)
         return 4
-    lutazovr=os.path.join(slaverslcdir,masterdate.strftime('%Y%m%d')+'.lt.az_ovr')
+    lutazovr=os.path.join(secondaryrslcdir,masterdate.strftime('%Y%m%d')+'.lt.az_ovr')
     logfile = os.path.join(procdir,'log',
                    'mask_class_{0}.log'.format(masterdate.strftime('%Y%m%d')
-                   +'_'+slavedate.strftime('%Y%m%d')))
+                   +'_'+secondarydate.strftime('%Y%m%d')))
     if not mask_class(mazovr+'.ras',lut,lutazovr,logfile):
         print("\nError:", file=sys.stderr)
         print("Something went wrong using mask_class", file=sys.stderr)
@@ -514,29 +514,29 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
         print('offset refinement using spectral diversity in azimuth overlap region iteration '+str(it))
         shutil.copyfile(offfile,offfile+'.start')
         logfile_interp_lt2 = os.path.join(procdir,'log',
-                   'SLC_interp_lt_ScanSAR.{0}.2.out'.format(slavedate.strftime('%Y%m%d')))
+                   'SLC_interp_lt_ScanSAR.{0}.2.out'.format(secondarydate.strftime('%Y%m%d')))
         #ETA 25 min
         print('..resampling')
-        if not SLC_interp_lt_S1_TOPS(slaveslctab,slavepar,masterslctab,
-                                     masterpar,lutazovr,mastermlipar,slavemlipar,
-                                     offfile+'.start',slaverslctab,slaverfilename,
-                                     slaverfilename+'.par',logfile_interp_lt2):
+        if not SLC_interp_lt_S1_TOPS(secondaryslctab,secondarypar,masterslctab,
+                                     masterpar,lutazovr,mastermlipar,secondarymlipar,
+                                     offfile+'.start',secondaryrslctab,secondaryrfilename,
+                                     secondaryrfilename+'.par',logfile_interp_lt2):
             print("\nError:", file=sys.stderr)
-            print("Something went wrong resampling the slave SLC", file=sys.stderr)
+            print("Something went wrong resampling the secondary SLC", file=sys.stderr)
             return 3
         offazovrout=offfile+'.az_ovr.'+str(it)+'.out'
-        #note that the slave3tab is already set - and is empty string if should not be used
+        #note that the secondary3tab is already set - and is empty string if should not be used
         if firstpass:
                     #do one iteration of subswath correction...:
             print('..getting offsets using spectral diversity (subswath overlap)')
             print('(this process generates a lot of errors but do not worry - this is normal)')
             logfile = os.path.join(procdir,'log','S1_coreg_overlap_'+
                                        masterdate.strftime('%Y%m%d')+'_'+
-                                       slavedate.strftime('%Y%m%d')+'.'+str(it)+'.log')
-            #note that the slave3tab is already set - and is empty string if should not be used
+                                       secondarydate.strftime('%Y%m%d')+'.'+str(it)+'.log')
+            #note that the secondary3tab is already set - and is empty string if should not be used
             #ETA 12 min ???
-            if not S1_coreg_subswath_overlap(masterslctab,slaverslctab,masterdate.strftime('%Y%m%d')+'_'+slavedate.strftime('%Y%m%d'),
-                                                offfile+'.start',offfile,slave3tab,offazovrout):
+            if not S1_coreg_subswath_overlap(masterslctab,secondaryrslctab,masterdate.strftime('%Y%m%d')+'_'+secondarydate.strftime('%Y%m%d'),
+                                                offfile+'.start',offfile,secondary3tab,offazovrout):
                 print("\nError:", file=sys.stderr)
                 print("Something went wrong during the first offset refinement using spectral diversity.", file=sys.stderr)
                 return 4
@@ -545,9 +545,9 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
             print('..getting offsets using spectral diversity...')
             logfile = os.path.join(procdir,'log','S1_coreg_overlap_'+
                                    masterdate.strftime('%Y%m%d')+'_'+
-                                   slavedate.strftime('%Y%m%d')+'.'+str(it)+'.log')
-            if not S1_coreg_overlap(masterslctab,slaverslctab,masterdate.strftime('%Y%m%d')+'_'+slavedate.strftime('%Y%m%d'),
-                                                offfile+'.start',offfile,slave3tab,offazovrout):
+                                   secondarydate.strftime('%Y%m%d')+'.'+str(it)+'.log')
+            if not S1_coreg_overlap(masterslctab,secondaryrslctab,masterdate.strftime('%Y%m%d')+'_'+secondarydate.strftime('%Y%m%d'),
+                                                offfile+'.start',offfile,secondary3tab,offazovrout):
                 print("\nError:", file=sys.stderr)
                 print("Something went wrong during the offset refinement using spectral diversity.", file=sys.stderr)
                 return 4
@@ -560,20 +560,20 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     #resample full data set
     print('Resampling the full data set')
     logfile_interp_lt3 = os.path.join(procdir,'log',
-                   'SLC_interp_lt_ScanSAR.{0}.3.out'.format(slavedate.strftime('%Y%m%d')))
-    if not SLC_interp_lt_S1_TOPS(slaveslctab,slavepar,masterslctab,
-                                 masterpar,lut,mastermlipar,slavemlipar,
-                                 offfile,slaverslctab,slaverfilename,
-                                 slaverfilename+'.par',logfile_interp_lt3):
+                   'SLC_interp_lt_ScanSAR.{0}.3.out'.format(secondarydate.strftime('%Y%m%d')))
+    if not SLC_interp_lt_S1_TOPS(secondaryslctab,secondarypar,masterslctab,
+                                 masterpar,lut,mastermlipar,secondarymlipar,
+                                 offfile,secondaryrslctab,secondaryrfilename,
+                                 secondaryrfilename+'.par',logfile_interp_lt3):
         print("\nError:", file=sys.stderr)
-        print("Something went wrong resampling the slave SLC", file=sys.stderr)
+        print("Something went wrong resampling the secondary SLC", file=sys.stderr)
         return 3
 #########################################################################
     #Do the RSLC mosaic
     logfilename = os.path.join(procdir,'log','SLC_mosaic_S1_TOPS_'+
-                               slavedate.strftime('%Y%m%d')+
+                               secondarydate.strftime('%Y%m%d')+
                                '.log')
-    if not SLC_mosaic_S1_TOPS(slaverslctab,slaverfilename,gc.rglks,gc.azlks,logfilename,mastertab=masterslctab):
+    if not SLC_mosaic_S1_TOPS(secondaryrslctab,secondaryrfilename,gc.rglks,gc.azlks,logfilename,mastertab=masterslctab):
         print('Something went wrong mosaicing subswaths '\
                 'together. Log file {0}. Continuing with next acquisition '\
                 'date.'.format(logfilename), file=sys.stderr)
@@ -581,94 +581,94 @@ def coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,sl
     #Multilook (average) resampled slc
     logfilename =  os.path.join(procdir,'log',
                                         'multilookRSLC_{0}_crop.log'.format(
-                                            slavedate.strftime('%Y%m%d')))
+                                            secondarydate.strftime('%Y%m%d')))
     multicall = 'multilookRSLC {0} {1} {2} 1 {3} &> {4}'.format(
-            slavedate.strftime('%Y%m%d'),gc.rglks,gc.azlks,slaverslcdir,logfilename)
+            secondarydate.strftime('%Y%m%d'),gc.rglks,gc.azlks,secondaryrslcdir,logfilename)
     rc = os.system(multicall)
     if rc != 0:
         print('Something went wrong multilooking the '\
-                'resampled slave image. Log file {0}. Continuing with '\
+                'resampled secondary image. Log file {0}. Continuing with '\
                 'next acquisition date.'.format(logfilename), file=sys.stderr)
     return rc
 
-def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id):
-    """ Coregister and resample slave to master geometry
+def coreg_secondary(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id):
+    """ Coregister and resample secondary to master geometry
     """
-    print('\nCoregistering slave {0}...'.format(slavedate.date()))
-    #get/create slave slc directory paths
-    slaveslcdir = os.path.join(slcdir,slavedate.strftime('%Y%m%d'))
-    slaverslcdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
-    if os.path.exists(slaverslcdir):
-        shutil.rmtree(slaverslcdir)
-    os.mkdir(slaverslcdir)
+    print('\nCoregistering secondary {0}...'.format(secondarydate.date()))
+    #get/create secondary slc directory paths
+    secondaryslcdir = os.path.join(slcdir,secondarydate.strftime('%Y%m%d'))
+    secondaryrslcdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
+    if os.path.exists(secondaryrslcdir):
+        shutil.rmtree(secondaryrslcdir)
+    os.mkdir(secondaryrslcdir)
     #Create lock file for coregistration
-    slaveLockFile = slaverslcdir+slavedate.strftime('/%Y%m%d.lock')
-    open(slaveLockFile,'a').close() # OSX doesn't like os.mknod
+    secondaryLockFile = secondaryrslcdir+secondarydate.strftime('/%Y%m%d.lock')
+    open(secondaryLockFile,'a').close() # OSX doesn't like os.mknod
     #master slc paths
     masterslcdir = os.path.join(slcdir,masterdate.strftime('%Y%m%d'))
     masterrslcdir = os.path.join(rslcdir,masterdate.strftime('%Y%m%d'))
     #calc diff date
-    masterdiff = abs(slavedate.date()-masterdate)
+    masterdiff = abs(secondarydate.date()-masterdate)
     print("master difference is {0}".format(masterdiff))
-    #create slave diff list
-    procslavelist = [s for s in os.listdir(rslcdir) if 
-            s != masterdate.strftime( '%Y%m%d') and s != slavedate.strftime('%Y%m%d')]
-    print("Found slaves ... {0}".format(procslavelist))
-    procslavediff = [dt.datetime.strptime(s,'%Y%m%d')-slavedate for s in
-                                                                    procslavelist]
-    # print "proc slave diffs {0}".format(procslavediff)
-    #get slave bursts
-    slavebursts = lq.get_frame_bursts_on_date(framename,slavedate)
+    #create secondary diff list
+    procsecondarylist = [s for s in os.listdir(rslcdir) if 
+            s != masterdate.strftime( '%Y%m%d') and s != secondarydate.strftime('%Y%m%d')]
+    print("Found secondarys ... {0}".format(procsecondarylist))
+    procsecondarydiff = [dt.datetime.strptime(s,'%Y%m%d')-secondarydate for s in
+                                                                    procsecondarylist]
+    # print "proc secondary diffs {0}".format(procsecondarydiff)
+    #get secondary bursts
+    secondarybursts = lq.get_frame_bursts_on_date(framename,secondarydate)
     #get master bursts
     masterbursts = lq.get_frame_bursts_on_date(framename,masterdate)
-############################################################ Find nearest (date) coregestered slave (already processed slave) to use as auxiliary
+############################################################ Find nearest (date) coregestered secondary (already processed secondary) to use as auxiliary
     cond = True
-    while cond: #sweep through processed slaves till an appropriate aux is found, or till no processed slave available
-        if procslavediff: # other slaves have been processed
-            if np.min(np.abs(procslavediff)) < masterdiff and np.min(
-                    np.abs(procslavediff)) > dt.timedelta(0): 
-                # slaves closer than master
-                slave3ix = np.argsort(np.abs(procslavediff))[0]
-                slave3date = dt.datetime.strptime(procslavelist[slave3ix],'%Y%m%d')
-                print("found potential aux slave date {0}".format(slave3date))
-                slave3rslcdir = os.path.join(rslcdir,slave3date.strftime('%Y%m%d'))
-                print(slavebursts)
+    while cond: #sweep through processed secondarys till an appropriate aux is found, or till no processed secondary available
+        if procsecondarydiff: # other secondarys have been processed
+            if np.min(np.abs(procsecondarydiff)) < masterdiff and np.min(
+                    np.abs(procsecondarydiff)) > dt.timedelta(0): 
+                # secondarys closer than master
+                secondary3ix = np.argsort(np.abs(procsecondarydiff))[0]
+                secondary3date = dt.datetime.strptime(procsecondarylist[secondary3ix],'%Y%m%d')
+                print("found potential aux secondary date {0}".format(secondary3date))
+                secondary3rslcdir = os.path.join(rslcdir,secondary3date.strftime('%Y%m%d'))
+                print(secondarybursts)
                 print(masterbursts)
-                slave3bursts = masterbursts
-                #slave3bursts = lq.get_frame_bursts_on_date(framename,slave3date)
-                if os.path.exists(slave3rslcdir+slave3date.strftime('/%Y%m%d.lock')):
-                        print("found lock {0}, not using date".format(slave3date))
-                if glob(slave3rslcdir+'/*.IW[1-3].rslc') and not os.path.exists(slave3rslcdir+slave3date.strftime('/%Y%m%d.lock')):
+                secondary3bursts = masterbursts
+                #secondary3bursts = lq.get_frame_bursts_on_date(framename,secondary3date)
+                if os.path.exists(secondary3rslcdir+secondary3date.strftime('/%Y%m%d.lock')):
+                        print("found lock {0}, not using date".format(secondary3date))
+                if glob(secondary3rslcdir+'/*.IW[1-3].rslc') and not os.path.exists(secondary3rslcdir+secondary3date.strftime('/%Y%m%d.lock')):
                     missing = False
-                    for sb in slavebursts:
-                        if not sb in slave3bursts:
-                            missing = True # aux slave does not have all of slave bursts
+                    for sb in secondarybursts:
+                        if not sb in secondary3bursts:
+                            missing = True # aux secondary does not have all of secondary bursts
                 else:
                     missing = True
-                if missing: # Remove missing burst slave from list and try again
-                    procslavelist.pop(slave3ix)
-                    procslavediff.pop(slave3ix)
-                    print("not valid as aux slave")
-                else: # Accept slave
-                    print("using aux slave {0}".format(slave3date))
+                if missing: # Remove missing burst secondary from list and try again
+                    procsecondarylist.pop(secondary3ix)
+                    procsecondarydiff.pop(secondary3ix)
+                    print("not valid as aux secondary")
+                else: # Accept secondary
+                    print("using aux secondary {0}".format(secondary3date))
                     cond = False
-            else: # No slaves closer than master
-                slave3date = ''
-                print("no aux slave used")
+            else: # No secondarys closer than master
+                secondary3date = ''
+                print("no aux secondary used")
                 cond = False
-        else: # No slaves processed yet, or none left in list
-            slave3date = '' #don't use aux slave.
-            print("no aux slave used")
+        else: # No secondarys processed yet, or none left in list
+            secondary3date = '' #don't use aux secondary.
+            print("no aux secondary used")
             cond = False
     #Get sorted list of swaths
     swathlist = [x[0].split('_')[1] for x in masterbursts]
     swathlist = set(swathlist)
     swathlist = list(swathlist)
     swathlist.sort()
-    #Check for bursts missing in slaves but present in master
+    #Check for bursts missing in secondarys but present in master
     missingbursts = []
     for mb in masterbursts:
-        if not mb in slavebursts:
+        if not mb in secondarybursts:
             missingbursts.append(mb)
 ############################################################ Create input tab files
     #master tab file
@@ -678,67 +678,67 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
     if rc > 0:
         print('Something went wrong creating the master tab file...')
         return 1
-    #slave slc tab file
-    slaveslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'_tab')
-    slavefilename = os.path.join(slaveslcdir,slavedate.strftime('%Y%m%d')+'.slc')
-    rc, msg = make_SLC_tab(slaveslctab,slavefilename,swathlist)
+    #secondary slc tab file
+    secondaryslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'_tab')
+    secondaryfilename = os.path.join(secondaryslcdir,secondarydate.strftime('%Y%m%d')+'.slc')
+    rc, msg = make_SLC_tab(secondaryslctab,secondaryfilename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave tab file...')
+        print('Something went wrong creating the secondary tab file...')
         return 1
-    #resampled slave slc tab file
-    slaverslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'R_tab')
-    slaverfilename = os.path.join(slaverslcdir,slavedate.strftime('%Y%m%d')+'.rslc')
-    rc, msg = make_SLC_tab(slaverslctab,slaverfilename,swathlist)
+    #resampled secondary slc tab file
+    secondaryrslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'R_tab')
+    secondaryrfilename = os.path.join(secondaryrslcdir,secondarydate.strftime('%Y%m%d')+'.rslc')
+    rc, msg = make_SLC_tab(secondaryrslctab,secondaryrfilename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave resampled tab file...')
+        print('Something went wrong creating the secondary resampled tab file...')
         return 1
-    #auxillary slave tab file -> used for refinement passes
-    if slave3date:
-        slave3tab = os.path.join(procdir,'tab',slave3date.strftime('%Y%m%d_tab'))
-        slave3filename = os.path.join(rslcdir,
-                                          slave3date.strftime('%Y%m%d'),
-                                          slave3date.strftime('%Y%m%d')+'.rslc')
-        rc, msg = make_SLC_tab(slave3tab,slave3filename,swathlist)
+    #auxillary secondary tab file -> used for refinement passes
+    if secondary3date:
+        secondary3tab = os.path.join(procdir,'tab',secondary3date.strftime('%Y%m%d_tab'))
+        secondary3filename = os.path.join(rslcdir,
+                                          secondary3date.strftime('%Y%m%d'),
+                                          secondary3date.strftime('%Y%m%d')+'.rslc')
+        rc, msg = make_SLC_tab(secondary3tab,secondary3filename,swathlist)
         if rc > 0:
-            print('Something went wrong creating the auxiliary slave tab file...')
+            print('Something went wrong creating the auxiliary secondary tab file...')
             return 1
     else:
-        slave3tab = ''
+        secondary3tab = ''
 ############################################################ Geometric coregistration
     qualityfile=os.path.join(procdir,'log','coreg_quality_'+
                               masterdate.strftime('%Y%m%d')+'_'+
-                              slavedate.strftime('%Y%m%d')+'.log')
-    if slave3date:
+                              secondarydate.strftime('%Y%m%d')+'.log')
+    if secondary3date:
         with open(qualityfile, "a") as myfile:
-            myfile.write("Spectral diversity estimation will be performed through near RSLC: "+slave3date.strftime('%Y%m%d')+"\n")
+            myfile.write("Spectral diversity estimation will be performed through near RSLC: "+secondary3date.strftime('%Y%m%d')+"\n")
     #if no missing bursts....
     #missingbursts = False
     if not missingbursts:
         print('All bursts available, no recropping of master necessary...')
-        #coreg_slave_common(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id)
-        coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,slaverslcdir,slaveslctab,slaverfilename,slave3tab,qualityfile)
+        #coreg_secondary_common(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id)
+        coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,secondaryslcdir,secondaryrslcdir,secondaryslctab,secondaryrfilename,secondary3tab,qualityfile)
     else:
-############################################################ Crop master to fit with smaller slave
+############################################################ Crop master to fit with smaller secondary
         # this solution was working also with the 20181130 gamma codes. Keeping as it is..
         print('Missing bursts at either or both ends of the scene, recropping '\
-                'master, and auxiliary slave if necessary...')
+                'master, and auxiliary secondary if necessary...')
         with open(qualityfile, "a") as myfile:
             myfile.write("There were missing bursts. Related coreg routine was used \n")
         masterslctab = os.path.join(procdir,'tab',masterdate.strftime('%Y%m%d')
                                                                             +'_tab')
         masterslcfilename = os.path.join(masterrslcdir,masterdate.strftime('%Y%m%d')
                                                                             +'.rslc')
-        croptext = '_crop_'+slavedate.strftime('%Y%m%d')
+        croptext = '_crop_'+secondarydate.strftime('%Y%m%d')
         croptab = os.path.join(procdir,'tab',masterdate.strftime('%Y%m%d')+croptext+
                                                                         '_tab')
         cropfilename = os.path.join(masterrslcdir,masterdate.strftime('%Y%m%d')
                                                                         +croptext+'.rslc')
     #loop through swaths
         for iw in ['IW1','IW2','IW3']:
-        #get master and slave bursts
+        #get master and secondary bursts
             iwthisburst_m = sorted([b[0] for b in masterbursts if iw in b[0]])
-            iwthisburst_s = sorted([b[0] for b in slavebursts if iw in b[0]])
-        #find indices which match slave bursts
+            iwthisburst_s = sorted([b[0] for b in secondarybursts if iw in b[0]])
+        #find indices which match secondary bursts
             iwstart = iwthisburst_m.index(iwthisburst_s[0])+1
             iwstop = iwthisburst_m.index(iwthisburst_s[-1])+1
         #Create master slc tab file
@@ -771,35 +771,35 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
                 print("\nError:", file=sys.stderr)
                 print("Something went wrong recropping the master SLC", file=sys.stderr)
                 return 5
-        #if auxiliary slave is present, crop master to it as well
-            slave3_croptab = ''
-            if slave3date:
-                iwthisburst_s3 = sorted([b[0] for b in slave3bursts if iw in b[0]])
-                iwthisburst_s = sorted([b[0] for b in slavebursts if iw in b[0]])
-        #find burst indices which correspond to slave limits
+        #if auxiliary secondary is present, crop master to it as well
+            secondary3_croptab = ''
+            if secondary3date:
+                iwthisburst_s3 = sorted([b[0] for b in secondary3bursts if iw in b[0]])
+                iwthisburst_s = sorted([b[0] for b in secondarybursts if iw in b[0]])
+        #find burst indices which correspond to secondary limits
                 iwstart = iwthisburst_s3.index(iwthisburst_s[0])+1
                 iwstop = iwthisburst_s3.index(iwthisburst_s[-1])+1
-        #create aux slave tab file
-                slave3slctab = os.path.join(procdir,'tab',slave3date.strftime('%Y%m%d')
+        #create aux secondary tab file
+                secondary3slctab = os.path.join(procdir,'tab',secondary3date.strftime('%Y%m%d')
                                                                                 +'_tab')
-                slave3slcfilename = os.path.join(slave3rslcdir,
-                                    slave3date.strftime('%Y%m%d')+'.rslc')
-                rc, msg = make_SLC_tab(slave3slctab,slave3slcfilename,[iw])
+                secondary3slcfilename = os.path.join(secondary3rslcdir,
+                                    secondary3date.strftime('%Y%m%d')+'.rslc')
+                rc, msg = make_SLC_tab(secondary3slctab,secondary3slcfilename,[iw])
                 if rc > 0:
-                    print('Something went wrong creating the auxiliary slave tab file...')
+                    print('Something went wrong creating the auxiliary secondary tab file...')
                     return 1
-            #create a corresponding crop tab file for aux slave
-                slave3_croptab = os.path.join(procdir,'tab',
-                                slave3date.strftime('%Y%m%d')+croptext+'_tab')
-                slave3_cropfilename = os.path.join(slave3rslcdir,
-                                slave3date.strftime('%Y%m%d')+croptext+'.rslc')
-                rc, msg = make_SLC_tab(slave3_croptab,slave3_cropfilename,[iw])
+            #create a corresponding crop tab file for aux secondary
+                secondary3_croptab = os.path.join(procdir,'tab',
+                                secondary3date.strftime('%Y%m%d')+croptext+'_tab')
+                secondary3_cropfilename = os.path.join(secondary3rslcdir,
+                                secondary3date.strftime('%Y%m%d')+croptext+'.rslc')
+                rc, msg = make_SLC_tab(secondary3_croptab,secondary3_cropfilename,[iw])
                 if rc > 0:
                     print('Something went wrong creating the cropped '\
-                                        'auxiliary slave tab file...')
+                                        'auxiliary secondary tab file...')
                     return 1
                 logfilename = os.path.join(procdir,'log','SLC_copy_S1_TOPS_'+
-                                           slave3date.strftime('%Y%m%d')+
+                                           secondary3date.strftime('%Y%m%d')+
                                            croptext+'.log')
                 bursttab = os.path.join( procdir,'tab', 'master_aux'+croptext+'_{0}_burst_tab'.format( iw ) )
                 rc, msg = make_burst_tab( bursttab, iwstart, iwstop)
@@ -812,8 +812,8 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
                                         'date.'.format( bursttab, 
                                                 date, msg ), file=sys.stderr)
                     return 2
-        #copy out relevent bursts in master to aux slavetab??? is it correct (Nick)??
-                if SLC_copy_S1_TOPS(masterslctab,slave3_croptab,
+        #copy out relevent bursts in master to aux secondarytab??? is it correct (Nick)??
+                if SLC_copy_S1_TOPS(masterslctab,secondary3_croptab,
                                    bursttab,'',procdir,logfilename):
                     print("\nError:", file=sys.stderr)
                     print("Something went wrong recropping the master SLC", file=sys.stderr)
@@ -828,9 +828,9 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
                     'together. Log file {0}. Continuing with next acquisition '\
                     'date.'.format(logfilename), file=sys.stderr)
             return 3
-        if slave3date:
-            rc, msg = make_SLC_tab(slave3_croptab,slave3_cropfilename,swathlist)
-            if not SLC_mosaic_S1_TOPS(slave3_croptab,slave3_cropfilename,gc.rglks,gc.azlks,logfilename):
+        if secondary3date:
+            rc, msg = make_SLC_tab(secondary3_croptab,secondary3_cropfilename,swathlist)
+            if not SLC_mosaic_S1_TOPS(secondary3_croptab,secondary3_cropfilename,gc.rglks,gc.azlks,logfilename):
                 print('Something went wrong mosaicing subswaths '\
                         'together. Log file {0}. Continuing with next acquisition '\
                         'date.'.format(logfilename), file=sys.stderr)
@@ -848,13 +848,13 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
                     'merged image. Log file {0}. Continuing with next '\
                     'acquisition date.'.format(logfilename), file=sys.stderr)
     #create file paths
-        geocropdir = os.path.join(slaverslcdir,'geo')
+        geocropdir = os.path.join(secondaryrslcdir,'geo')
         os.mkdir(geocropdir)
         demdir = os.path.join(procdir,'DEM')
         rc = geocode_dem(masterrslcdir,geocropdir,demdir,
                 procdir,masterdate.strftime('%Y%m%d')+croptext,gc.outres)
     #finally the coregistration itself
-        coreg_slave_common(procdir,masterdate,masterrslcdir,slavedate,slaveslcdir,slaverslcdir,slaveslctab,slaverfilename,slave3tab,qualityfile,True)
+        coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,secondaryslcdir,secondaryrslcdir,secondaryslctab,secondaryrfilename,secondary3tab,qualityfile,True)
 ####
 ############################################################ Pad cropped data
         print('Padding coregistered data to the original master extent')
@@ -872,8 +872,8 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
         rslccall = ['rslc2rslc.sh',
                     os.path.join(masterrslcdir,
                                      masterdate.strftime('%Y%m%d')),
-                    os.path.join(slaverslcdir,
-                                     slavedate.strftime('%Y%m%d')),
+                    os.path.join(secondaryrslcdir,
+                                     secondarydate.strftime('%Y%m%d')),
                     str(azoffset)]
         rc = subp.check_call(rslccall)
         if rc > 0:
@@ -883,57 +883,57 @@ def coreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_i
 
         logfilename =  os.path.join(procdir,'log',
                                             'multilookRSLC_{0}'+croptext+'.log'.format(
-                                                slavedate.strftime('%Y%m%d')))
+                                                secondarydate.strftime('%Y%m%d')))
 
     #multilook cropped padded data
         multicall = 'multilookRSLC {0} {1} {2} 1 {3} &> {4}'.format(
-                slavedate.strftime('%Y%m%d'),gc.rglks,gc.azlks,slaverslcdir,logfilename)
+                secondarydate.strftime('%Y%m%d'),gc.rglks,gc.azlks,secondaryrslcdir,logfilename)
         rc = os.system(multicall)
         if rc != 0:
-            print('Something went wrong multilooking the resampled slave image. Log file {0}. Continuing with next acquisition date.'.format(logfilename), file=sys.stderr)
+            print('Something went wrong multilooking the resampled secondary image. Log file {0}. Continuing with next acquisition date.'.format(logfilename), file=sys.stderr)
 
 ############################################################ remove lock file
-    os.remove(slaveLockFile)
+    os.remove(secondaryLockFile)
 
 ############################################################ Update job database (if not in batch mode)
-    # Populate the RSLC table with the location of the new slave RSLC
+    # Populate the RSLC table with the location of the new secondary RSLC
     print("RSLC succesfully made, now to write to RSLC table...")
     print("job_id: %d" % job_id)
 
 
     if job_id != -1:
-        print('Attempting to input new rslc SLAVE product')
-        lq.set_new_rslc_product(job_id,slavedate.strftime('%Y%m%d'),
+        print('Attempting to input new rslc secondary product')
+        lq.set_new_rslc_product(job_id,secondarydate.strftime('%Y%m%d'),
                                 masterrslcdir+'/'+masterdate.strftime('%Y%m%d')+'.rslc',
-                                slavedate.strftime('%Y%m%d') + '.rslc', slaverslcdir)
+                                secondarydate.strftime('%Y%m%d') + '.rslc', secondaryrslcdir)
 
     return 0
 
 ################################################################################
-# Re-Co-register slave function
+# Re-Co-register secondary function
 ################################################################################
-def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
-    """ Recoregister and resample slave to master geometry. This assumes lookup
+def recoreg_secondary(secondarydate,slcdir,rslcdir,masterdate,framename,procdir,lq):
+    """ Recoregister and resample secondary to master geometry. This assumes lookup
     tables have already been created.
     """
-    print('\nRecoregistering slave {0}...'.format(slavedate.date()))
+    print('\nRecoregistering secondary {0}...'.format(secondarydate.date()))
     
-    #get/create slave slc directory paths
-    slaveslcdir = os.path.join(slcdir,slavedate.strftime('%Y%m%d'))
-    slaverslcdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
-    if not os.path.exists(slaverslcdir):
-        return 6 # slave rslc dir doesn't exist!!
+    #get/create secondary slc directory paths
+    secondaryslcdir = os.path.join(slcdir,secondarydate.strftime('%Y%m%d'))
+    secondaryrslcdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
+    if not os.path.exists(secondaryrslcdir):
+        return 6 # secondary rslc dir doesn't exist!!
 
     #Create lock file for coregistration
-    slaveLockFile = slaverslcdir+slavedate.strftime('/%Y%m%d.lock')
-    open(slaveLockFile,'a').close() # OSX doesn't like os.mknod
+    secondaryLockFile = secondaryrslcdir+secondarydate.strftime('/%Y%m%d.lock')
+    open(secondaryLockFile,'a').close() # OSX doesn't like os.mknod
 
     #master slc paths
     masterslcdir = os.path.join(slcdir,masterdate.strftime('%Y%m%d'))
     masterrslcdir = os.path.join(rslcdir,masterdate.strftime('%Y%m%d'))
 
-    #get slave bursts
-    slavebursts = lq.get_frame_bursts_on_date(framename,slavedate)
+    #get secondary bursts
+    secondarybursts = lq.get_frame_bursts_on_date(framename,secondarydate)
     #get master bursts
     masterbursts = lq.get_frame_bursts_on_date(framename,masterdate)
     #Get sorted list of swaths
@@ -942,10 +942,10 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
     swathlist = list(swathlist)
     swathlist.sort()
 
-    #Check for bursts missing in slaves but present in master
+    #Check for bursts missing in secondarys but present in master
     missingbursts = []
     for mb in masterbursts:
-        if not mb in slavebursts:
+        if not mb in secondarybursts:
             missingbursts.append(mb)
 
 
@@ -959,24 +959,24 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
         print('Something went wrong creating the master tab file...')
         return 1
         
-    #slave slc tab file
-    slaveslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'_tab')
-    slavefilename = os.path.join(slaveslcdir,slavedate.strftime('%Y%m%d')+'.slc')
-    rc, msg = make_SLC_tab(slaveslctab,slavefilename,swathlist)
+    #secondary slc tab file
+    secondaryslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'_tab')
+    secondaryfilename = os.path.join(secondaryslcdir,secondarydate.strftime('%Y%m%d')+'.slc')
+    rc, msg = make_SLC_tab(secondaryslctab,secondaryfilename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave tab file...')
+        print('Something went wrong creating the secondary tab file...')
         return 1
 
-    #resampled slave slc tab file
-    slaverslctab = os.path.join(procdir,'tab',slavedate.strftime('%Y%m%d')+'R_tab')
-    slaverfilename = os.path.join(slaverslcdir,slavedate.strftime('%Y%m%d')+'.rslc')
-    rc, msg = make_SLC_tab(slaverslctab,slaverfilename,swathlist)
+    #resampled secondary slc tab file
+    secondaryrslctab = os.path.join(procdir,'tab',secondarydate.strftime('%Y%m%d')+'R_tab')
+    secondaryrfilename = os.path.join(secondaryrslcdir,secondarydate.strftime('%Y%m%d')+'.rslc')
+    rc, msg = make_SLC_tab(secondaryrslctab,secondaryrfilename,swathlist)
     if rc > 0:
-        print('Something went wrong creating the slave resampled tab file...')
+        print('Something went wrong creating the secondary resampled tab file...')
         return 1
 
-    pair = os.path.join(slaverslcdir,masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d'))
+    pair = os.path.join(secondaryrslcdir,masterdate.strftime('%Y%m%d')+'_'+
+                           secondarydate.strftime('%Y%m%d'))
     #offset parameter file path
     offfile = pair+'.off'
     refine2file = offfile+'.refine2'
@@ -991,54 +991,54 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
     #master param file path
         masterpar = os.path.join(masterslcdir,
                                  masterdate.strftime('%Y%m%d')+'.slc.par')
-    #slave mli param file path
-        slavemlipar = os.path.join(slaveslcdir,
-                                slavedate.strftime('%Y%m%d')+'.slc.mli.par')
+    #secondary mli param file path
+        secondarymlipar = os.path.join(secondaryslcdir,
+                                secondarydate.strftime('%Y%m%d')+'.slc.mli.par')
     #master param file path
-        slavepar = os.path.join(slaveslcdir,
-                                slavedate.strftime('%Y%m%d')+'.slc.par')
+        secondarypar = os.path.join(secondaryslcdir,
+                                secondarydate.strftime('%Y%m%d')+'.slc.par')
     #DEM height file
         demhgt = os.path.join(procdir,'geo',masterdate.strftime('%Y%m%d')+'.hgt')
     #lookup table path
-        lut = os.path.join(slaverslcdir,
+        lut = os.path.join(secondaryrslcdir,
                            masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d')+'.slc.mli.lt')
+                           secondarydate.strftime('%Y%m%d')+'.slc.mli.lt')
         if not os.path.exists(lut):
             return 7 # Couldn't find previous look up table
         logfile = os.path.join(procdir,'log','rdc_trans_'+
                                masterdate.strftime('%Y%m%d')+'_'+
-                               slavedate.strftime('%Y%m%d')+'.log')
+                               secondarydate.strftime('%Y%m%d')+'.log')
 
         print('Resampling image (again)...')
-        if not SLC_interp_lt_S1_TOPS(slaveslctab,slavepar,masterslctab,
-                                     masterpar,lut,mastermlipar,slavemlipar,
-                                     refine2file,slaverslctab,slaverfilename,
-                                     slaverfilename+'.par',logfile):
+        if not SLC_interp_lt_S1_TOPS(secondaryslctab,secondarypar,masterslctab,
+                                     masterpar,lut,mastermlipar,secondarymlipar,
+                                     refine2file,secondaryrslctab,secondaryrfilename,
+                                     secondaryrfilename+'.par',logfile):
             print("\nError:", file=sys.stderr)
-            print("Something went wrong resampling the slave SLC", file=sys.stderr)
+            print("Something went wrong resampling the secondary SLC", file=sys.stderr)
             return 3
         #Multilook (average) resampled slc
         logfilename =  os.path.join(procdir,'log',
                                             'multilookRSLC_{0}_crop.log'.format(
-                                                slavedate.strftime('%Y%m%d')))
+                                                secondarydate.strftime('%Y%m%d')))
         multicall = 'multilookRSLC {0} {1} {2} 1 {3} &> {4}'.format(
-                slavedate.strftime('%Y%m%d'),gc.rglks,gc.azlks,slaverslcdir,logfilename)
+                secondarydate.strftime('%Y%m%d'),gc.rglks,gc.azlks,secondaryrslcdir,logfilename)
         rc = os.system(multicall)
         if rc != 0:
             print('Something went wrong multilooking the '\
-                    'resampled slave image. Log file {0}. Continuing with '\
+                    'resampled secondary image. Log file {0}. Continuing with '\
                     'next acquisition date.'.format(logfilename), file=sys.stderr)
 
     else:
-############################################################ Crop master to fit with smaller slave
+############################################################ Crop master to fit with smaller secondary
         print('Missing bursts at either or both ends of the scene, recropping '\
-                'master, and auxiliary slave if necessary...')
+                'master, and auxiliary secondary if necessary...')
     #loop through swaths
         for iw in ['IW1','IW2','IW3']:
-        #get master and slave bursts
+        #get master and secondary bursts
             iwthisburst_m = sorted([b[0] for b in masterbursts if iw in b[0]])
-            iwthisburst_s = sorted([b[0] for b in slavebursts if iw in b[0]])
-        #find indices which match slave bursts
+            iwthisburst_s = sorted([b[0] for b in secondarybursts if iw in b[0]])
+        #find indices which match secondary bursts
             iwstart = iwthisburst_m.index(iwthisburst_s[0])+1
             iwstop = iwthisburst_m.index(iwthisburst_s[-1])+1
 
@@ -1086,7 +1086,7 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
                                    masterdate.strftime('%Y%m%d')+
                                    '_{0}_crop.log'.format(iw))
 
-    #mosiac cropped file (does this mean if aux slave is present we only use that cropped file?)
+    #mosiac cropped file (does this mean if aux secondary is present we only use that cropped file?)
         rc, msg = make_SLC_tab(croptab,cropfilename,swathlist)
         if not SLC_mosaic_S1_TOPS(croptab,cropfilename,gc.rglks,gc.azlks,logfilename):
             print('Something went wrong mosaicing subswaths '\
@@ -1106,7 +1106,7 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
                     'merged image. Log file {0}. Continuing with next '\
                     'acquisition date.'.format(logfilename), file=sys.stderr)
     #create file paths
-        geocropdir = os.path.join(slaverslcdir,'geo')
+        geocropdir = os.path.join(secondaryrslcdir,'geo')
         os.mkdir(geocropdir)
         demdir = os.path.join(procdir,'DEM')
         # rc = geocode_dem(masterrslcdir,geocropdir,demdir,
@@ -1115,38 +1115,38 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
 ####
 #####
         
-############################################################ Coregester slave to master. See no missing bursts code
+############################################################ Coregester secondary to master. See no missing bursts code
         mastermlipar = os.path.join(masterrslcdir,
                                  masterdate.strftime('%Y%m%d')+'_crop.rslc.mli.par')
         masterpar = os.path.join(masterrslcdir,
                                  masterdate.strftime('%Y%m%d')+'_crop.slc.par')
-        slavemlipar = os.path.join(slaveslcdir,
-                                slavedate.strftime('%Y%m%d')+'.slc.mli.par')
-        slavepar = os.path.join(slaveslcdir,
-                                slavedate.strftime('%Y%m%d')+'.slc.par')
-        demhgt = os.path.join(slaverslcdir,'geo',masterdate.strftime('%Y%m%d')
+        secondarymlipar = os.path.join(secondaryslcdir,
+                                secondarydate.strftime('%Y%m%d')+'.slc.mli.par')
+        secondarypar = os.path.join(secondaryslcdir,
+                                secondarydate.strftime('%Y%m%d')+'.slc.par')
+        demhgt = os.path.join(secondaryrslcdir,'geo',masterdate.strftime('%Y%m%d')
                                                                 +'_crop.hgt')
-        lut = os.path.join(slaverslcdir,
+        lut = os.path.join(secondaryrslcdir,
                            masterdate.strftime('%Y%m%d')+'_'+
-                           slavedate.strftime('%Y%m%d')+'.slc.mli.lt')
+                           secondarydate.strftime('%Y%m%d')+'.slc.mli.lt')
         if not os.path.exists(lut):
             return 7 # Couldn't find previous look up table
         logfile = os.path.join(procdir,'log','rdc_trans_'+
                                masterdate.strftime('%Y%m%d')+'_'+
-                               slavedate.strftime('%Y%m%d')+'.log')
+                               secondarydate.strftime('%Y%m%d')+'.log')
         print('Resampling image (again)...')
-        if not SLC_interp_lt_S1_TOPS(slaveslctab,slavepar,croptab,
+        if not SLC_interp_lt_S1_TOPS(secondaryslctab,secondarypar,croptab,
                                      cropfilename+'.par',lut,mastermlipar,
-                                     slavemlipar,
-                                     refine2file,slaverslctab,slaverfilename,
-                                     slaverfilename+'.par',logfile):
+                                     secondarymlipar,
+                                     refine2file,secondaryrslctab,secondaryrfilename,
+                                     secondaryrfilename+'.par',logfile):
             print("\nError:", file=sys.stderr)
-            print("Something went wrong resampling the slave SLC", file=sys.stderr)
+            print("Something went wrong resampling the secondary SLC", file=sys.stderr)
             return 3
 
         logfilename =  os.path.join(procdir,'log',
                                             'multilookRSLC_{0}.log'.format(
-                                                slavedate.strftime('%Y%m%d')))
+                                                secondarydate.strftime('%Y%m%d')))
         
     
 ############################################################ Pad cropped data
@@ -1162,8 +1162,8 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
         rslccall = ['rslc2rslc.sh',
                     os.path.join(masterrslcdir,
                                      masterdate.strftime('%Y%m%d')),
-                    os.path.join(slaverslcdir,
-                                     slavedate.strftime('%Y%m%d')),
+                    os.path.join(secondaryrslcdir,
+                                     secondarydate.strftime('%Y%m%d')),
                     azoffset]
         rc = subp.check_call(rslccall)
         if rc > 0:
@@ -1173,16 +1173,16 @@ def recoreg_slave(slavedate,slcdir,rslcdir,masterdate,framename,procdir,lq):
 
         logfilename =  os.path.join(procdir,'log',
                                             'multilookRSLC_{0}_crop.log'.format(
-                                                slavedate.strftime('%Y%m%d')))
+                                                secondarydate.strftime('%Y%m%d')))
 
     #multilook cropped padded data
         multicall = 'multilookRSLC {0} {1} {2} 1 {3} &> {4}'.format(
-                slavedate.strftime('%Y%m%d'),gc.rglks,gc.azlks,slaverslcdir,logfilename)
+                secondarydate.strftime('%Y%m%d'),gc.rglks,gc.azlks,secondaryrslcdir,logfilename)
         rc = os.system(multicall)
         if rc != 0:
-            print('Something went wrong multilooking the resampled slave image. Log file {0}. Continuing with next acquisition date.'.format(logfilename), file=sys.stderr)
+            print('Something went wrong multilooking the resampled secondary image. Log file {0}. Continuing with next acquisition date.'.format(logfilename), file=sys.stderr)
 
 ############################################################ remove lock file
-    os.remove(slaveLockFile)
+    os.remove(secondaryLockFile)
 
     return 0

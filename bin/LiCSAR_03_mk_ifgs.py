@@ -5,7 +5,7 @@ Make interferograms
 ========
 Overview
 ========
-This script is part of the main LiCSAR processing chain. It requires LiCSAR_02_coreg.py to have been completed successfully for all slaves. This script calculates the topographic phase and calculates the differential interferogram between the image and the three images that were acquired before it.
+This script is part of the main LiCSAR processing chain. It requires LiCSAR_02_coreg.py to have been completed successfully for all secondarys. This script calculates the topographic phase and calculates the differential interferogram between the image and the three images that were acquired before it.
 
 =========
 Changelog
@@ -206,31 +206,31 @@ def main(argv=None):
         gc.azlks = int(grep1('azimuth_looks',os.path.join(masterslcdir,masterdate.strftime('%Y%m%d')+'.slc.mli.par')).split(':')[1].strip())
     except:
         print('master mli not existing? not a problem now')
-############################################################ Get a list of co registered slaves and dates
+############################################################ Get a list of co registered secondarys and dates
     date_pairs = []
     if ifgListFile:
-        procslavelist = list()
+        procsecondarylist = list()
         with open(ifgListFile) as f:
             for line in f:
                 mtch = re.search(r'(\d+)[-_\s]+(\d+)',line)
                 if mtch != None:
-                    procslavelist += mtch.groups()
+                    procsecondarylist += mtch.groups()
                     date_pair = [dt.datetime.strptime(ds,'%Y%m%d') for ds in mtch.groups()]
                     date_pairs.append(date_pair)
 
         print(date_pairs)
-        procslavelist = list(set(procslavelist))
+        procsecondarylist = list(set(procsecondarylist))
 
     else:
-        procslavelist = sorted([s for s in os.listdir(rslcdir) if (os.path.isdir(os.path.join(rslcdir,s)) and len(s) == 8)])
-        # procslavelist_dt = [dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) for d in procslavelist if dt.date(int(d[:4]),int(d[4:6]),int(d[6:]))]
+        procsecondarylist = sorted([s for s in os.listdir(rslcdir) if (os.path.isdir(os.path.join(rslcdir,s)) and len(s) == 8)])
+        # procsecondarylist_dt = [dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) for d in procsecondarylist if dt.date(int(d[:4]),int(d[4:6]),int(d[6:]))]
         ##### Calc date pairs (3 either side) from rslc dir
-        procslavelist_dt = [dt.datetime.strptime(d,'%Y%m%d') for d in procslavelist]
-        procslavelist_dt = sorted(procslavelist_dt,reverse=True)
-        while len(procslavelist_dt)>1:
-            cur_date = procslavelist_dt.pop() # create pairs for cur date and next 3 dates
-            for ix in range(max(-3,-1*len(procslavelist_dt)),0):
-                date_pairs.append([cur_date,procslavelist_dt[ix]])
+        procsecondarylist_dt = [dt.datetime.strptime(d,'%Y%m%d') for d in procsecondarylist]
+        procsecondarylist_dt = sorted(procsecondarylist_dt,reverse=True)
+        while len(procsecondarylist_dt)>1:
+            cur_date = procsecondarylist_dt.pop() # create pairs for cur date and next 3 dates
+            for ix in range(max(-3,-1*len(procsecondarylist_dt)),0):
+                date_pairs.append([cur_date,procsecondarylist_dt[ix]])
 
 
 ############################################################ Create a report file
@@ -245,17 +245,17 @@ def main(argv=None):
         f.write('\nMaster date: {0}\n'.format(masterdate))
     
 ############################################################ 
-        #for date in procslavelist:
-        #    slaveDate = dt.datetime.strptime(date,'%Y%m%d')
-        #    rc = rebuild_rslc(procdir,slaveDate,masterdate,gc.rglks,gc.azlks)
+        #for date in procsecondarylist:
+        #    secondaryDate = dt.datetime.strptime(date,'%Y%m%d')
+        #    rc = rebuild_rslc(procdir,secondaryDate,masterdate,gc.rglks,gc.azlks)
         #    if rc == 0:
-        #        f.write('Slave rslc {0} was sucessfully rebuilt\n'.format(slaveDate))
+        #        f.write('secondary rslc {0} was sucessfully rebuilt\n'.format(secondaryDate))
         #    elif rc == 1:
-        #        f.write('Slave rslc {0} could not be rebuilt\n'.format(slaveDate))
+        #        f.write('secondary rslc {0} could not be rebuilt\n'.format(secondaryDate))
         #    elif rc == 2:
-        #        f.write('Slave rslc {0} does not have valid IW*.rslc files to mosaic\n'.format(slaveDate))
+        #        f.write('secondary rslc {0} does not have valid IW*.rslc files to mosaic\n'.format(secondaryDate))
         #    elif rc == 3:
-        #        f.write('Slave rslc {0} already exists\n'.format(slaveDate))
+        #        f.write('secondary rslc {0} already exists\n'.format(secondaryDate))
 
 ######################################################## generate mosaics if they do not exist
     #to make sure.. regenerate mastertab...

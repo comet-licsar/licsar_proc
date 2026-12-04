@@ -19,7 +19,7 @@ import LiCSquery as lq
 from gamma_functions import *
 #Import specfic LiCSAR functions
 from LiCSAR_lib.mk_imag_lib import make_frame_image, check_missing_bursts
-from LiCSAR_lib.coreg_lib import coreg_slave, link_master_rslc
+from LiCSAR_lib.coreg_lib import coreg_secondary, link_master_rslc
 from LiCSAR_lib.ifg_lib import make_interferogram
 from LiCSAR_lib.unwrp_lib import do_unwrapping
 from LiCSAR_lib.LiCSAR_misc import Usage
@@ -72,7 +72,7 @@ def main(argv=None):
 
     framename = []
     procdir = []
-    slavedate = []
+    secondarydate = []
     job_id = -1
 
 ############################################################ Parse args
@@ -97,7 +97,7 @@ def main(argv=None):
             elif o == '-j':
                 job_id = int(a)
             elif o == '-s':
-                slavedate = dt.date(int(a[:4]),int(a[4:6]),int(a[6:8]))
+                secondarydate = dt.date(int(a[:4]),int(a[4:6]),int(a[6:8]))
             elif o == '-a':
                 gc.azlks = int(a)
             elif o == '-r':
@@ -106,7 +106,7 @@ def main(argv=None):
             raise Usage('No frame, polygon or set of burst ids given, please use either the -f')
         if not procdir:
             raise Usage('No output data directory given, -d is not optional!')
-        if not slavedate:
+        if not secondarydate:
             raise Usage('No image date given, -s is not optional!')
         if job_id == -1:
             print("This processing is not outputting any products to the database.")
@@ -118,7 +118,7 @@ def main(argv=None):
         print("\nFor help, use -h or --help.\n", file=sys.stderr)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 2
 
@@ -135,7 +135,7 @@ def main(argv=None):
         print("Processing directory {0} does not seem to exist.".format(procdir), file=sys.stderr)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
         return 1
 
     #geocoded directory
@@ -145,7 +145,7 @@ def main(argv=None):
         print("Geocoding directory {0} does not seem to exist.".format(geodir), file=sys.stderr)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
         return 1
 
     #get master name from height file
@@ -162,7 +162,7 @@ def main(argv=None):
         print("Could not find master date in geocoding directory {0}.".format(geodir), file=sys.stderr)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
 
@@ -184,71 +184,71 @@ def main(argv=None):
             print("Could not find frame {0} in database".format(framename), file=sys.stderr)
 
             # Log failed processing
-            standard_job_finished_failed(job_id, slavedate)
+            standard_job_finished_failed(job_id, secondarydate)
 
             return 1
         else:
             burstlist = lq.get_bursts_in_frame(framename)
 
-############################################################ Get slave date data
-    res = lq.get_frame_files_date(framename,slavedate)
+############################################################ Get secondary date data
+    res = lq.get_frame_files_date(framename,secondarydate)
     if not res:
         print("\nERROR:", file=sys.stderr)
-        print("Could not find image date {0} in frame {1}".format(slavedate,framename), file=sys.stderr)
+        print("Could not find image date {0} in frame {1}".format(secondarydate,framename), file=sys.stderr)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
 
 ############################################################ Set job started
-    standard_job_started(job_id, slavedate)
+    standard_job_started(job_id, secondarydate)
 
 ############################################################ Make the frame image from burst data
-    imburstlist = lq.get_frame_bursts_on_date(framename,slavedate)
+    imburstlist = lq.get_frame_bursts_on_date(framename,secondarydate)
     missingbursts = [b for b in burstlist if not b in imburstlist]
     if len(missingbursts) < 1:
         # All bursts there, no problem
-        print("All bursts for frame {0} seem to be have been acquired on {1}...".format(framename,slavedate))
-        rc = make_frame_image(slavedate,framename,imburstlist,procdir, lq,job_id)
+        print("All bursts for frame {0} seem to be have been acquired on {1}...".format(framename,secondarydate))
+        rc = make_frame_image(secondarydate,framename,imburstlist,procdir, lq,job_id)
     else:
         # Missing one or more bursts, checking if in problematic loc
-        print("One of more  bursts for frame {0} have not been acquired on the date {1}. Missing bursts: {2}".format(framename,slavedate,''.join(['\n'+m[0] for m in missingbursts])))
+        print("One of more  bursts for frame {0} have not been acquired on the date {1}. Missing bursts: {2}".format(framename,secondarydate,''.join(['\n'+m[0] for m in missingbursts])))
         print("Checking where missing bursts are.")
         if check_missing_bursts(burstlist,missingbursts):
             # Missing bursts are at edges, not a problem
-            print("Missing bursts are not in critical location, continuing processing image {0}.".format(slavedate))
-            rc = make_frame_image(slavedate,framename,imburstlist,procdir, lq,job_id)
+            print("Missing bursts are not in critical location, continuing processing image {0}.".format(secondarydate))
+            rc = make_frame_image(secondarydate,framename,imburstlist,procdir, lq,job_id)
         else:
             # Missing bursts in the middle, we're stuffed for 
             # this date, skip to next
             print("Missing bursts are in critical location, continuing processing with next image...")
 
             # Log failed processing
-            standard_job_finished_failed(job_id, slavedate)
+            standard_job_finished_failed(job_id, secondarydate)
 
             return 1
-    datedir = os.path.join(procdir,'SLC',slavedate.strftime('%Y%m%d'))
+    datedir = os.path.join(procdir,'SLC',secondarydate.strftime('%Y%m%d'))
     if rc == 1:
         if os.path.exists(datedir):
             shutil.rmtree(datedir)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
     elif rc == 2:
         shutil.rmtree(datedir)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
     elif rc == 3:
         shutil.rmtree(datedir)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
     elif rc == 4:
@@ -256,52 +256,52 @@ def main(argv=None):
             shutil.rmtree(datedir)
 
         # Log failed processing
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
 
         return 1
-############################################################ Coregester slave
+############################################################ Coregester secondary
     slcdir = os.path.join(procdir,'SLC')
     rslcdir = os.path.join(procdir,'RSLC')
-    rc = coreg_slave(dt.datetime.combine(slavedate,dt.time()),slcdir,rslcdir,masterdate,framename,procdir, lq,job_id)
+    rc = coreg_secondary(dt.datetime.combine(secondarydate,dt.time()),slcdir,rslcdir,masterdate,framename,procdir, lq,job_id)
     if rc == 0:
         print('Removing SLC directory...')
-        imdir = os.path.join(slcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(slcdir,secondarydate.strftime('%Y%m%d'))
         shutil.rmtree(imdir)
     if rc == 1:
-        imdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
         if os.path.exists(imdir):
             shutil.rmtree(imdir)
         return 1
     if rc == 2:
-        imdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
         if os.path.exists(imdir):
             shutil.rmtree(imdir)
         return 1
     if rc == 3:
-        imdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
         if os.path.exists(imdir):
             shutil.rmtree(imdir)
         return 1
     if rc == 4:
-        imdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
         if os.path.exists(imdir):
             shutil.rmtree(imdir)
         return 1
     if rc == 5:
-        imdir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'))
+        imdir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'))
         if os.path.exists(imdir):
             shutil.rmtree(imdir)
         return 1
 ############################################################ Create unwrapped interferograms
     if len(missingbursts) > 1:
-        cropgeodir = os.path.join(rslcdir,slavedate.strftime('%Y%m%d'),'geo')
+        cropgeodir = os.path.join(rslcdir,secondarydate.strftime('%Y%m%d'),'geo')
         if os.path.exists(cropgeodir):
             shutil.rmtree(cropgeodir)
-    procslavelist = sorted([d for d in os.listdir(rslcdir) if len(d) == 8 and d[0] == '2'])
-    procslavelist_dt = [dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) for d in procslavelist if dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) != slavedate]
+    procsecondarylist = sorted([d for d in os.listdir(rslcdir) if len(d) == 8 and d[0] == '2'])
+    procsecondarylist_dt = [dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) for d in procsecondarylist if dt.date(int(d[:4]),int(d[4:6]),int(d[6:])) != secondarydate]
 
     ifg_fail = -1
-    timediff = [pd-slavedate for pd in procslavelist_dt]
+    timediff = [pd-secondarydate for pd in procsecondarylist_dt]
     #if new image is the latest date
     if timediff[-1] < dt.timedelta(0):
         # New image was acquired after all other acquisitions
@@ -313,27 +313,27 @@ def main(argv=None):
         # While loop to ensure only the three closest combinations are formed
         while c < 4 and len(timediff) > 0:
             timediff.pop()
-            masterthis = procslavelist_dt.pop()
+            masterthis = procsecondarylist_dt.pop()
             #Make the interferogram
-            rc = make_interferogram(masterdate,masterthis,slavedate,procdir,lq, job_id)
+            rc = make_interferogram(masterdate,masterthis,secondarydate,procdir,lq, job_id)
             if rc == 1:
-                print('\nAcquisition {0} had a problem during the offset file creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the offset file creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 2:
-                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 3:
-                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 4:
-                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 5:
-                print('\nAcquisition {0} had a problem dhttp://www.leeds.ac.uk/uring the coherence estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem dhttp://www.leeds.ac.uk/uring the coherence estimation.'.format(secondarydate))
                 ifg_fail += 1
 
             if rc == 0:
-                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), slavedate.strftime('%Y%m%d'))
+                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), secondarydate.strftime('%Y%m%d'))
                 gtcall = ['create_geoctiff_single.sh', procdir, masterdatestr, ifg]
                 print(gtcall)
                 try:
@@ -364,7 +364,7 @@ def main(argv=None):
                             print('Something went wrong during the unw geotiff creation - non zero return.')
                             
             ################################################
-            # Deleting earliest slave                      #
+            # Deleting earliest secondary                      #
             # Quick fix, needs to be done better probably! #
             ################################################
         
@@ -389,26 +389,26 @@ def main(argv=None):
         # Go through and find the closest 3 dates and use this one as master
         while c < 4 and len(timediff) > 0:
             timediff.pop(0)
-            slavethis = procslavelist_dt.pop(0)
-            # New image (slavedate) is now master!
-            rc = make_interferogram(masterdate,slavedate,slavethis,procdir,lq,job_id)
+            secondarythis = procsecondarylist_dt.pop(0)
+            # New image (secondarydate) is now master!
+            rc = make_interferogram(masterdate,secondarydate,secondarythis,procdir,lq,job_id)
             if rc == 1:
-                print('\nAcquisition {0} had a problem during the offset file creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the offset file creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 2:
-                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 3:
-                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 4:
-                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 5:
-                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 0:
-                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), slavedate.strftime('%Y%m%d'))
+                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), secondarydate.strftime('%Y%m%d'))
                 gtcall = ['create_geoctiff_single.sh', procdir, masterdatestr, ifg]
                 print(gtcall)
                 try:
@@ -447,9 +447,9 @@ def main(argv=None):
         # Start with images acquired before current image
         timediff = np.array(timediff)
         ixafter = timediff < dt.timedelta(0)
-        procslavelist_dt = np.array(procslavelist_dt)
+        procsecondarylist_dt = np.array(procsecondarylist_dt)
         timediffafter = timediff[ixafter].tolist()
-        procslavelistafter = procslavelist_dt[ixafter].tolist()
+        procsecondarylistafter = procsecondarylist_dt[ixafter].tolist()
         c = 1
 
         # count of how many IFGs failed
@@ -458,26 +458,26 @@ def main(argv=None):
         # While loop to ensure only the three closest combinations are formed
         while c < 4 and len(timediffafter) > 0:
             timediffafter.pop()
-            masterthis = procslavelistafter.pop()
+            masterthis = procsecondarylistafter.pop()
             #make interferogram
-            rc = make_interferogram(masterdate,masterthis,slavedate,procdir,lq,job_id)
+            rc = make_interferogram(masterdate,masterthis,secondarydate,procdir,lq,job_id)
             if rc == 1:
-                print('\nAcquisition {0} had a problem during the offset file creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the offset file creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 2:
-                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 3:
-                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 4:
-                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 5:
-                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 0:
-                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), slavedate.strftime('%Y%m%d'))
+                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), secondarydate.strftime('%Y%m%d'))
                 gtcall = ['create_geoctiff_single.sh', procdir, masterdatestr, ifg]
                 print(gtcall)
                 try:
@@ -510,32 +510,32 @@ def main(argv=None):
         # Now images acquired after current image
         ixbefore = timediff > dt.timedelta(0)
         timediffbefore = timediff[ixbefore].tolist()
-        procslavelistbefore = procslavelist_dt[ixbefore].tolist()
+        procsecondarylistbefore = procsecondarylist_dt[ixbefore].tolist()
         # reset image counter, but not failed ifg counter
         c=1
 
         while c < 4 and len(timediffbefore) > 0:
             timediffbefore.pop(0)
-            slavethis = procslavelistbefore.pop(0)
-            # New image (slavedate) is now master!
-            rc = make_interferogram(masterdate,slavedate,slavethis,procdir,job_id)
+            secondarythis = procsecondarylistbefore.pop(0)
+            # New image (secondarydate) is now master!
+            rc = make_interferogram(masterdate,secondarydate,secondarythis,procdir,job_id)
             if rc == 1:
-                print('\nAcquisition {0} had a problem during the offset file creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the offset file creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 2:
-                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the topographic phase estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 3:
-                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the interferogram formation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 4:
-                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the sunraster preview creation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 5:
-                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(slavedate))
+                print('\nAcquisition {0} had a problem during the coherence estimation.'.format(secondarydate))
                 ifg_fail += 1
             if rc == 0:
-                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), slavedate.strftime('%Y%m%d'))
+                ifg = '{0}_{1}'.format(masterthis.strftime('%Y%m%d'), secondarydate.strftime('%Y%m%d'))
                 gtcall = ['create_geoctiff_single.sh', procdir, masterdatestr, ifg]
                 print(gtcall)
                 try:
@@ -593,15 +593,15 @@ def main(argv=None):
 ############################################################ Update database on job issues
     if ifg_fail == -1:
         # Log failed processing, don't think it should be able to here!
-        standard_job_finished_failed(job_id, slavedate)
+        standard_job_finished_failed(job_id, secondarydate)
     elif ifg_fail == 0:
         # Job finished cleanly output to DB
-        standard_job_finished_clean(job_id, slavedate)
+        standard_job_finished_clean(job_id, secondarydate)
     elif ifg_fail > 0:
         # Log failed processing, some ifgs failed to be created
         # status code = 5000 (ifgs failed) + count of how many failed.
         status_code = 5000+ifg_fail
-        standard_job_finished_failed(job_id, slavedate, status_code)
+        standard_job_finished_failed(job_id, secondarydate, status_code)
     else:
         # Log system failed, as this should be impossible
         print("\n\n###############################" \

@@ -1586,9 +1586,9 @@ function mk_updatelt(){
   
   local inlt=$1
   local outlt=$2
-  local filein=$3 # ${master2slave}.fine.off
+  local filein=$3 # ${master2secondary}.fine.off
   local master=$4 
-  local master2slave=$5
+  local master2secondary=$5
   local width=$6
   local rlks=$7
   local azlks=$8
@@ -1597,46 +1597,46 @@ function mk_updatelt(){
   dr_mli=`echo "$dr" "$rlks" | awk '{printf "%f", $1/$2}'`
   daz=`awk '$1 == "azimuth_offset_polynomial:" {print $2}' ${filein}`
   daz_mli=`echo "$daz" "$azlks" | awk '{printf "%f", $1/$2}'`
-  create_diff_par SLC/${master}.slc.mli.par SLC/${master}.slc.mli.par ${master2slave}.diff_par 1 0 &> /dev/null
-  set_value ${master2slave}.diff_par ${master2slave}.diff_par "range_offset_polynomial"   "$dr_mli   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00" &> /dev/null
-  set_value ${master2slave}.diff_par ${master2slave}.diff_par "azimuth_offset_polynomial" "$daz_mli   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00" &> /dev/null
-  cp ${master2slave}.diff_par ${master2slave}.diff_par.1
+  create_diff_par SLC/${master}.slc.mli.par SLC/${master}.slc.mli.par ${master2secondary}.diff_par 1 0 &> /dev/null
+  set_value ${master2secondary}.diff_par ${master2secondary}.diff_par "range_offset_polynomial"   "$dr_mli   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00" &> /dev/null
+  set_value ${master2secondary}.diff_par ${master2secondary}.diff_par "azimuth_offset_polynomial" "$daz_mli   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00   0.0000e+00" &> /dev/null
+  cp ${master2secondary}.diff_par ${master2secondary}.diff_par.1
   mv ${inlt} RSLC/${master}.slc.mli.lt.tmp.1
-  gc_map_fine RSLC/${master}.slc.mli.lt.tmp.1 $width ${master2slave}.diff_par ${outlt} 1 &> /dev/null
+  gc_map_fine RSLC/${master}.slc.mli.lt.tmp.1 $width ${master2secondary}.diff_par ${outlt} 1 &> /dev/null
   mv RSLC/${master}.slc.mli.lt.tmp.1 ${inlt} 
 }; export -f mk_updatelt # End function definition
 
 function plotifg(){
   local master=$1
-  local slave=$2
-  local inputgrd=geocode/${master}_${slave}.geo.100m.cm.grd
+  local secondary=$2
+  local inputgrd=geocode/${master}_${secondary}.geo.100m.cm.grd
   gmt gmtset HEADER_FONT_SIZE 10 HEADER_OFFSET 0.15 ANNOT_FONT_SIZE_SECONDARY 10 PLOT_DEGREE_FORMAT DF BASEMAP_TYPE plain CHAR_ENCODING Standard+ \
        COLOR_MODEL RGB DOTS_PR_INCH 1200 INPUT_DATE_FORMAT yyyy/mm/dd PLOT_DATE_FORMAT o \
        TIME_FORMAT_PRIMARY abbreviated ANNOT_FONT_SIZE_PRIMARY 7p LABEL_FONT_SIZE 7p \
        TICK_LENGTH 0.1c ANNOT_FONT_SIZE_PRIMARY 7p ANNOT_OFFSET_PRIMARY 0.1c \
        LABEL_FONT_SIZE 7p LABEL_OFFSET -0.05c  
   grd2cpt $inputgrd -D -I -E100 -C${LiCSARpath}/misc/mypolar.cpt > color.cpt
-  grdimage ${inputgrd} -JM16 -R${inputgrd} -Ccolor.cpt -Q -P -K > geocode/${master}_${slave}.geo.cm.ps
-  psscale -D8/1.0/6/0.3h -Ccolor.cpt -B4:"Relative motion towards/away satellite  [cm]": -O >> geocode/${master}_${slave}.geo.cm.ps
-  ps2raster geocode/${master}_${slave}.geo.cm.ps -E600 -Tg -W+k+t"S1 ${master}_${slave}"+l256/-1
-  convert geocode/${master}_${slave}.geo.cm.png -transparent white geocode/${master}_${slave}.geo.cm.png
-  rm -f color.cpt geocode/${master}_${slave}.geo.cm.ps 
+  grdimage ${inputgrd} -JM16 -R${inputgrd} -Ccolor.cpt -Q -P -K > geocode/${master}_${secondary}.geo.cm.ps
+  psscale -D8/1.0/6/0.3h -Ccolor.cpt -B4:"Relative motion towards/away satellite  [cm]": -O >> geocode/${master}_${secondary}.geo.cm.ps
+  ps2raster geocode/${master}_${secondary}.geo.cm.ps -E600 -Tg -W+k+t"S1 ${master}_${secondary}"+l256/-1
+  convert geocode/${master}_${secondary}.geo.cm.png -transparent white geocode/${master}_${secondary}.geo.cm.png
+  rm -f color.cpt geocode/${master}_${secondary}.geo.cm.ps
 }; export -f plotifg
 
 function plotdem(){
   local master=$1
-  local slave=$2
-  local inputgrd=geocode/${master}_${slave}.geo.100m.dem.grd
+  local secondary=$2
+  local inputgrd=geocode/${master}_${secondary}.geo.100m.dem.grd
   gmt gmtset HEADER_FONT_SIZE 10 HEADER_OFFSET 0.15 ANNOT_FONT_SIZE_SECONDARY 10 PLOT_DEGREE_FORMAT DF BASEMAP_TYPE plain CHAR_ENCODING Standard+ \
        COLOR_MODEL RGB DOTS_PR_INCH 1200 INPUT_DATE_FORMAT yyyy/mm/dd PLOT_DATE_FORMAT o \
        TIME_FORMAT_PRIMARY abbreviated ANNOT_FONT_SIZE_PRIMARY 7p LABEL_FONT_SIZE 7p \
        TICK_LENGTH 0.1c ANNOT_FONT_SIZE_PRIMARY 7p ANNOT_OFFSET_PRIMARY 0.1c \
        LABEL_FONT_SIZE 7p LABEL_OFFSET -0.05c  
-  grdimage ${inputgrd} -JM16 -R${inputgrd} -C${LiCSARpath}/misc/nicetopo.cpt -Q -P -K > geocode/${master}_${slave}.geo.dem.ps
-  psscale -D8/1.0/6/0.3h -C/nfs/see-fs-01_users/earpjg/pablo/CommonData/CPTs/nicetopo.cpt -B1000:"Topography [m]": -O >> geocode/${master}_${slave}.geo.dem.ps
-  ps2raster geocode/${master}_${slave}.geo.dem.ps -E600 -Tg -W+k+t"S1 ${master}_${slave}"+l256/-1
-  convert geocode/${master}_${slave}.geo.dem.png -transparent white geocode/${master}_${slave}.geo.dem.png
-  rm -f color.cpt geocode/${master}_${slave}.geo.dem.ps
+  grdimage ${inputgrd} -JM16 -R${inputgrd} -C${LiCSARpath}/misc/nicetopo.cpt -Q -P -K > geocode/${master}_${secondary}.geo.dem.ps
+  psscale -D8/1.0/6/0.3h -C/nfs/see-fs-01_users/earpjg/pablo/CommonData/CPTs/nicetopo.cpt -B1000:"Topography [m]": -O >> geocode/${master}_${secondary}.geo.dem.ps
+  ps2raster geocode/${master}_${secondary}.geo.dem.ps -E600 -Tg -W+k+t"S1 ${master}_${secondary}"+l256/-1
+  convert geocode/${master}_${secondary}.geo.dem.png -transparent white geocode/${master}_${secondary}.geo.dem.png
+  rm -f color.cpt geocode/${master}_${secondary}.geo.dem.ps
 }; export -f plotdem
 
 function LiCSAR_plotdem(){
@@ -1657,11 +1657,11 @@ function LiCSAR_plotdem(){
 
 function LiCSAR_plotifg(){
   local master=$1
-  local slave=$2
+  local secondary=$2
   local workdir=$3
   local extension=$4
   local transparencyon=$5
-  local inputgrd=${workdir}/${master}_${slave}.${extension}.grd
+  local inputgrd=${workdir}/${master}_${secondary}.${extension}.grd
   rm -f .gmtdefaults4 .gmtcommands4
   gmt gmtset HEADER_FONT_SIZE 10 HEADER_OFFSET 0.15 ANNOT_FONT_SIZE_SECONDARY 10 PLOT_DEGREE_FORMAT DF BASEMAP_TYPE plain CHAR_ENCODING Standard+ \
          COLOR_MODEL RGB DOTS_PR_INCH 1200 INPUT_DATE_FORMAT yyyy/mm/dd PLOT_DATE_FORMAT o \
@@ -1673,14 +1673,14 @@ function LiCSAR_plotifg(){
   minvalue=`grdinfo -C ${inputgrd} | awk '{print $6}'`
   stepticks=`echo $maxvalue $minvalue | awk '{print int(($1-$2)/8)}'`
   grdmath ${inputgrd} 0.0 NAN = temp.grd
-  grdimage temp.grd -JM16 -R${inputgrd} -Ccolor.cpt -Q -P -K > ${workdir}/${master}_${slave}.${extension}.ps
-  psscale -D8/1.0/6/0.3h -Ccolor.cpt -B${stepticks}:"Relative motion towards/away satellite  [cm]": -O >> ${workdir}/${master}_${slave}.${extension}.ps
-  ps2raster ${workdir}/${master}_${slave}.${extension}.ps -E600 -Tg -W+k+t"S1 ${master}_${slave}"+l256/-1
+  grdimage temp.grd -JM16 -R${inputgrd} -Ccolor.cpt -Q -P -K > ${workdir}/${master}_${secondary}.${extension}.ps
+  psscale -D8/1.0/6/0.3h -Ccolor.cpt -B${stepticks}:"Relative motion towards/away satellite  [cm]": -O >> ${workdir}/${master}_${secondary}.${extension}.ps
+  ps2raster ${workdir}/${master}_${secondary}.${extension}.ps -E600 -Tg -W+k+t"S1 ${master}_${secondary}"+l256/-1
   if [ "$transparencyon" == "1" ]; then
-    #convert ${workdir}/${master}_${slave}.${extension}.png -fuzz 1% -transparent "rgb(50,50,50)" ${workdir}/${master}_${slave}.${extension}.png
-    convert ${workdir}/${master}_${slave}.${extension}.png -transparent white ${workdir}/${master}_${slave}.${extension}.png
+    #convert ${workdir}/${master}_${secondary}.${extension}.png -fuzz 1% -transparent "rgb(50,50,50)" ${workdir}/${master}_${secondary}.${extension}.png
+    convert ${workdir}/${master}_${secondary}.${extension}.png -transparent white ${workdir}/${master}_${secondary}.${extension}.png
   fi
-  rm -f color.cpt geocode/${master}_${slave}.${extension}.ps temp.grd
+  rm -f color.cpt geocode/${master}_${secondary}.${extension}.ps temp.grd
 }; export -f LiCSAR_plotifg
 
 function mk_envihdr(){
@@ -1808,45 +1808,45 @@ rm -f matlab_func.m
 
 function mk_geom_coreg_TOPS(){
   local master=$1
-  local slave=$2
+  local secondary=$2
   local demdir=$3
   if [ -z "$4" ]; then local IW1=1; else local IW1=$4; fi 
   if [ -z "$5" ]; then local IW2=3; else local IW2=$5; fi 
   if [ -z "$6" ]; then local logfile=dummy.log; else local logfile=$6; fi 
   
   createSLCtab SLC/${master}/${master} slc  ${IW1} ${IW3} > SLC1_tab
-  createSLCtab SLC/${slave}/${slave}  slc  ${IW1} ${IW3} > SLC2_tab
-  createSLCtab RSLC/${slave}/${slave} rslc ${IW1} ${IW3} > RSLC2_tab
+  createSLCtab SLC/${secondary}/${secondary}  slc  ${IW1} ${IW3} > SLC2_tab
+  createSLCtab RSLC/${secondary}/${secondary} rslc ${IW1} ${IW3} > RSLC2_tab
   
   # Coregister images using geometric corregistration
-  rdc_trans SLC/${master}/${master}.slc.mli.par ${demdir}/${master}.hgt SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.slc.mli.lt >> $logfile
-  SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par - RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
+  rdc_trans SLC/${master}/${master}.slc.mli.par ${demdir}/${master}.hgt SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt >> $logfile
+  SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par - RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
 
 }; export -f mk_geom_coreg_TOPS
 
 
 function mk_geom_coreg_TOPS_recropmaster(){
   local master=$1
-  local slave=$2
+  local secondary=$2
   local demdir=$3
   if [ -z "$4" ]; then local IW1=1; else local IW1=$4; fi 
   if [ -z "$5" ]; then local IW2=3; else local IW2=$5; fi 
   if [ -z "$6" ]; then local logfile=dummy.log; else local logfile=$6; fi 
   
-  createSLCtab RSLC/${slave}/${master} slc  ${IW1} ${IW3} > SLC1_tab
-  createSLCtab SLC/${slave}/${slave}   slc  ${IW1} ${IW3} > SLC2_tab
-  createSLCtab RSLC/${slave}/${slave}  rslc ${IW1} ${IW3} > RSLC2_tab
+  createSLCtab RSLC/${secondary}/${master} slc  ${IW1} ${IW3} > SLC1_tab
+  createSLCtab SLC/${secondary}/${secondary}   slc  ${IW1} ${IW3} > SLC2_tab
+  createSLCtab RSLC/${secondary}/${secondary}  rslc ${IW1} ${IW3} > RSLC2_tab
   
   # Coregister images using geometric corregistration
-  rdc_trans RSLC/${slave}/${master}.slc.mli.par ${demdir}/${master}.hgt SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.slc.mli.lt >> $logfile
-  SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab RSLC/${slave}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt RSLC/${slave}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par - RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
+  rdc_trans RSLC/${secondary}/${master}.slc.mli.par ${demdir}/${master}.hgt SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt >> $logfile
+  SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab RSLC/${secondary}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt RSLC/${secondary}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par - RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
 
 }; export -f mk_geom_coreg_TOPS_recropmaster
 
 
 function mk_coreg_TOPS_specdiv(){
   local master=$1
-  local slave=$2
+  local secondary=$2
   local width=$3
   local rlks=$4
   local azlks=$5
@@ -1855,40 +1855,40 @@ function mk_coreg_TOPS_specdiv(){
   if [ -z "$8" ]; then local IW3=3; else local IW3=$8; fi
     
   createSLCtab SLC/${master}/${master}  slc  ${IW1} ${IW3} > SLC1_tab
-  createSLCtab SLC/${slave}/${slave}    slc  ${IW1} ${IW3} > SLC2_tab
-  createSLCtab RSLC/${slave}/${slave}   rslc ${IW1} ${IW3} > RSLC2_tab
+  createSLCtab SLC/${secondary}/${secondary}    slc  ${IW1} ${IW3} > SLC2_tab
+  createSLCtab RSLC/${secondary}/${secondary}   rslc ${IW1} ${IW3} > RSLC2_tab
   
   # Create the offset file
-  create_offset SLC/${master}/${master}.slc.par SLC/${slave}/${slave}.slc.par RSLC/${slave}/${master}_${slave}.off 1 ${rlks} ${azlks} 0 >> $logfile
+  create_offset SLC/${master}/${master}.slc.par SLC/${secondary}/${secondary}.slc.par RSLC/${secondary}/${master}_${secondary}.off 1 ${rlks} ${azlks} 0 >> $logfile
   
-  # If a closer in time slave exists, use it to compute spectral diversity
+  # If a closer in time secondary exists, use it to compute spectral diversity
   if [ -z "$9" ]; then 
-    echo "   Resampling using spectral diversity master-slave [${master} - ${slave}]"
+    echo "   Resampling using spectral diversity master-secondary [${master} - ${secondary}]"
   else
-    echo "   Resampling using spectral diversity slave2-slave [${slave3} - ${slave}]"  
-    local slave3=$9
-    createSLCtab RSLC/${slave3}/${slave3} rslc ${IW1} ${IW3} > RSLC3_tab
+    echo "   Resampling using spectral diversity secondary2-secondary [${secondary3} - ${secondary}]"
+    local secondary3=$9
+    createSLCtab RSLC/${secondary3}/${secondary3} rslc ${IW1} ${IW3} > RSLC3_tab
   fi  
   
   # Refine twice offset with spectral diversity
   if [ ! -f RSLC3_tab ]; then 
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off RSLC/${slave}/${master}_${slave}.off.refine1 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile  
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine1 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off.refine1 RSLC/${slave}/${master}_${slave}.off.refine2 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine2 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile    
-    rm -f RSLC/${slave}/${master}_${slave}.IW*.*.diff* RSLC/${slave}/${master}_${slave}.IW*.*.int* RSLC/${slave}/${master}_${slave}.IW*.*.off* 
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off RSLC/${secondary}/${master}_${secondary}.off.refine1 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC/${secondary}/${master}_${secondary}.off.refine2 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine2 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    rm -f RSLC/${secondary}/${master}_${secondary}.IW*.*.diff* RSLC/${secondary}/${master}_${secondary}.IW*.*.int* RSLC/${secondary}/${master}_${secondary}.IW*.*.off*
   else
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off RSLC/${slave}/${master}_${slave}.off.refine1 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine1 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off.refine1 RSLC/${slave}/${master}_${slave}.off.refine2 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine2 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-    rm -f RSLC/${slave}/${master}_${slave}.IW*.*.diff* RSLC/${slave}/${master}_${slave}.IW*.*.int* RSLC/${slave}/${master}_${slave}.IW*.*.off* 
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off RSLC/${secondary}/${master}_${secondary}.off.refine1 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC/${secondary}/${master}_${secondary}.off.refine2 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine2 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    rm -f RSLC/${secondary}/${master}_${secondary}.IW*.*.diff* RSLC/${secondary}/${master}_${secondary}.IW*.*.int* RSLC/${secondary}/${master}_${secondary}.IW*.*.off*
   fi
 }; export -f mk_coreg_TOPS_specdiv
 
 function mk_coreg_TOPS_specdiv_crop(){
   local master=$1
-  local slave=$2
+  local secondary=$2
   local width=$3
   local rlks=$4
   local azlks=$5
@@ -1896,35 +1896,35 @@ function mk_coreg_TOPS_specdiv_crop(){
   if [ -z "$7" ]; then local IW1=1; else local IW1=$7; fi 
   if [ -z "$8" ]; then local IW3=3; else local IW3=$8; fi
     
-  createSLCtab RSLC/${slave}/${master}  slc  ${IW1} ${IW3} > SLC1_tab
-  createSLCtab SLC/${slave}/${slave}    slc  ${IW1} ${IW3} > SLC2_tab
-  createSLCtab RSLC/${slave}/${slave}   rslc ${IW1} ${IW3} > RSLC2_tab
+  createSLCtab RSLC/${secondary}/${master}  slc  ${IW1} ${IW3} > SLC1_tab
+  createSLCtab SLC/${secondary}/${secondary}    slc  ${IW1} ${IW3} > SLC2_tab
+  createSLCtab RSLC/${secondary}/${secondary}   rslc ${IW1} ${IW3} > RSLC2_tab
   
   # Create the offset file
-  create_offset RSLC/${slave}/${master}.slc.par SLC/${slave}/${slave}.slc.par RSLC/${slave}/${master}_${slave}.off 1 ${rlks} ${azlks} 0 >> $logfile
+  create_offset RSLC/${secondary}/${master}.slc.par SLC/${secondary}/${secondary}.slc.par RSLC/${secondary}/${master}_${secondary}.off 1 ${rlks} ${azlks} 0 >> $logfile
   
-#   # If a closer in time slave exists, use it to compute spectral diversity
+#   # If a closer in time secondary exists, use it to compute spectral diversity
 #   if [ -z "$9" ]; then 
-#     echo "   Resampling using spectral diversity master-slave [${master} - ${slave}]"
+#     echo "   Resampling using spectral diversity master-secondary [${master} - ${secondary}]"
 #   else
-#     echo "   Resampling using spectral diversity slave2-slave [${slave3} - ${slave}]"  
-#     local slave3=$9
-#     createSLCtab RSLC/${slave3}/${slave3} rslc ${IW1} ${IW3} > RSLC3_tab
+#     echo "   Resampling using spectral diversity secondary2-secondary [${secondary3} - ${secondary}]"
+#     local secondary3=$9
+#     createSLCtab RSLC/${secondary3}/${secondary3} rslc ${IW1} ${IW3} > RSLC3_tab
 #   fi  
   
   # Refine twice offset with spectral diversity
 #   if [ ! -f RSLC3_tab ]; then 
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off RSLC/${slave}/${master}_${slave}.off.refine1 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile  
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt RSLC/${slave}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine1 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off.refine1 RSLC/${slave}/${master}_${slave}.off.refine2 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
-    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt RSLC/${slave}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine2 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile    
-    rm -f RSLC/${slave}/${master}_${slave}.IW*.*.diff* RSLC/${slave}/${master}_${slave}.IW*.*.int* RSLC/${slave}/${master}_${slave}.IW*.*.off* 
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off RSLC/${secondary}/${master}_${secondary}.off.refine1 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt RSLC/${secondary}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC/${secondary}/${master}_${secondary}.off.refine2 0.8 0.01 0.8 1 >> $logfile #2>&1 $logfile
+    SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt RSLC/${secondary}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine2 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+    rm -f RSLC/${secondary}/${master}_${secondary}.IW*.*.diff* RSLC/${secondary}/${master}_${secondary}.IW*.*.int* RSLC/${secondary}/${master}_${secondary}.IW*.*.off*
 #   else
-#     S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off RSLC/${slave}/${master}_${slave}.off.refine1 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
-#     SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine1 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-#     S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${slave}/${master}_${slave} RSLC/${slave}/${master}_${slave}.off.refine1 RSLC/${slave}/${master}_${slave}.off.refine2 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
-#     SLC_interp_lt_S1_TOPS SLC2_tab SLC/${slave}/${slave}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${slave}/${master}_${slave}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${slave}/${slave}.slc.mli.par RSLC/${slave}/${master}_${slave}.off.refine2 RSLC2_tab RSLC/${slave}/${slave}.rslc RSLC/${slave}/${slave}.rslc.par >> $logfile
-#     rm -f RSLC/${slave}/${master}_${slave}.IW*.*.diff* RSLC/${slave}/${master}_${slave}.IW*.*.int* RSLC/${slave}/${master}_${slave}.IW*.*.off* 
+#     S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off RSLC/${secondary}/${master}_${secondary}.off.refine1 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
+#     SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+#     S1_coreg_overlap SLC1_tab RSLC2_tab RSLC/${secondary}/${master}_${secondary} RSLC/${secondary}/${master}_${secondary}.off.refine1 RSLC/${secondary}/${master}_${secondary}.off.refine2 0.8 0.01 0.8 1 RSLC3_tab >> $logfile #2>&1 $logfile
+#     SLC_interp_lt_S1_TOPS SLC2_tab SLC/${secondary}/${secondary}.slc.par SLC1_tab SLC/${master}/${master}.slc.par RSLC/${secondary}/${master}_${secondary}.slc.mli.lt SLC/${master}/${master}.slc.mli.par SLC/${secondary}/${secondary}.slc.mli.par RSLC/${secondary}/${master}_${secondary}.off.refine2 RSLC2_tab RSLC/${secondary}/${secondary}.rslc RSLC/${secondary}/${secondary}.rslc.par >> $logfile
+#     rm -f RSLC/${secondary}/${master}_${secondary}.IW*.*.diff* RSLC/${secondary}/${master}_${secondary}.IW*.*.int* RSLC/${secondary}/${master}_${secondary}.IW*.*.off*
 #   fi
 }; export -f mk_coreg_TOPS_specdiv_crop
 

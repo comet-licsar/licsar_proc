@@ -58,11 +58,11 @@ def main(argv=None):
     for f in os.listdir(os.path.join(datadir,'geo')):
         if f[-3:] == '.lt':
             masterdate = np.int32(f.split('.')[0])
-    slavelist = []
+    secondarylist = []
     for l in os.listdir(os.path.join(datadir,'RSLC')):
         if l != str(masterdate) and l[0] == '2':
-            slavelist.append(dt.datetime(int(l[:4]),int(l[4:6]),int(l[6:])))
-    slavelist.sort()
+            secondarylist.append(dt.datetime(int(l[:4]),int(l[4:6]),int(l[6:])))
+    secondarylist.sort()
     masterdate = dt.datetime(int(str(masterdate)[:4]),int(str(masterdate)[4:6]),int(str(masterdate)[6:]))
     
     mastermlipar = os.path.join(datadir,'SLC',masterdate.strftime('%Y%m%d'),'{md}.slc.mli.par'.format(md=masterdate.strftime('%Y%m%d')))
@@ -72,11 +72,11 @@ def main(argv=None):
     #mliwidth = np.int(subp.check_output(['grep','range_samples:',mastermlipar]).split(':')[1].strip())
     masterpar = os.path.join(datadir,'RSLC',masterdate.strftime('%Y%m%d'),'{md}.rslc.par'.format(md=masterdate.strftime('%Y%m%d')))
     ifgdir = os.path.join(datadir,'IFG')
-    for s in slavelist:
-        slavepar = os.path.join(datadir,'RSLC',s.strftime('%Y%m%d'),'{sd}.rslc.par'.format(sd=s.strftime('%Y%m%d')))
+    for s in secondarylist:
+        secondarypar = os.path.join(datadir,'RSLC',s.strftime('%Y%m%d'),'{sd}.rslc.par'.format(sd=s.strftime('%Y%m%d')))
         
         ifgname = '{0}_{1}'.format(masterdate.strftime('%Y%m%d'),s.strftime('%Y%m%d'))
-        create_offset(masterpar,slavepar,os.path.join(ifgdir,ifgname+'.off'),1,1)
+        create_offset(masterpar,secondarypar,os.path.join(ifgdir,ifgname+'.off'),1,1)
         make_ifg(datadir,masterdate.strftime('%Y%m%d'),s.strftime('%Y%m%d'),mliwidth)
 
 def create_offset(slc1par,slc2par,offfile,rl,al):
@@ -88,7 +88,7 @@ def create_offset(slc1par,slc2par,offfile,rl,al):
     os.system(exec_str)
 
 
-def make_ifg(datadir,masterdate,slavedate,mliwidth):
+def make_ifg(datadir,masterdate,secondarydate,mliwidth):
     slcdir = os.path.join(datadir,'SLC')
     rslcdir = os.path.join(datadir,'RSLC')
     geodir = os.path.join(datadir,'geo')
@@ -98,10 +98,10 @@ def make_ifg(datadir,masterdate,slavedate,mliwidth):
     exe_str = 'phase_sim_orb {sd}/{md}/{md}.slc.par {rd}/{sld}/{sld}.rslc.par '.format(sd=slcdir,
                                                                                       rd=rslcdir,
                                                                                       md=masterdate,
-                                                                                      sld=slavedate)
+                                                                                      sld=secondarydate)
     exe_str += '{ifd}/{md}_{sld}.off {gd}/{md}.hgt {ifd}/{md}_{sld}.sim_unw '.format(rd=rslcdir,
                                                                                    md=masterdate,
-                                                                                   sld=slavedate,
+                                                                                   sld=secondarydate,
                                                                                    gd=geodir,
                                                                                    ifd=ifgdir)
     exe_str += '{sd}/{md}/{md}.slc.par - - 1 1'.format(sd=slcdir,
@@ -110,29 +110,29 @@ def make_ifg(datadir,masterdate,slavedate,mliwidth):
     exe_str = 'SLC_diff_intf {sd}/{md}/{md}.slc {rd}/{sld}/{sld}.rslc '.format(sd=slcdir,
                                                                                md=masterdate,
                                                                                rd=rslcdir,
-                                                                               sld=slavedate)
+                                                                               sld=secondarydate)
     exe_str += '{sd}/{md}/{md}.slc.par {rd}/{sld}/{sld}.rslc.par '.format(sd=slcdir,
                                                                           md=masterdate,
                                                                           rd=rslcdir,
-                                                                          sld=slavedate)
+                                                                          sld=secondarydate)
 
     offfile = '{ifd}/{md}_{sld}.off'.format(ifd=ifgdir,
                                             md=masterdate,
-                                            sld=slavedate)
+                                            sld=secondarydate)
         
     exe_str += '{of} {ifd}/{md}_{sld}.sim_unw '.format(of=offfile,
                                                        md=masterdate,
-                                                       sld=slavedate,
+                                                       sld=secondarydate,
                                                        ifd=ifgdir)
     exe_str += '{ifd}/{md}_{sld}.diff 1 1 0 0 0.2 1 1'.format(ifd=ifgdir,
                                                               md=masterdate,
-                                                              sld=slavedate)
+                                                              sld=secondarydate)
 
     os.system(exe_str)
 
     exe_str = 'rasmph_pwr {ifd}/{md}_{sld}.diff {sd}/{md}/{md}.slc.mli {mw} 1 1 0 10 10'.format(ifd=ifgdir,
                                                                                 md=masterdate,
-                                                                                sld=slavedate,
+                                                                                sld=secondarydate,
                                                                                 sd=slcdir,
                                                                                 mw=mliwidth)
     os.system(exe_str)

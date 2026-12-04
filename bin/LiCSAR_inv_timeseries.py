@@ -76,7 +76,7 @@ def main(argv=None):
     uw = np.zeros((len(ifgdates),length,width),dtype=np.float16)
     A = np.zeros((len(ifgdates),len(imdates)),dtype=np.int16)
     masterlist = []
-    slavelist = []
+    secondarylist = []
 
     for ix, ifgd in enumerate(ifgdates):
         ifgdir = os.path.join(procdir,'IFG',ifgd)
@@ -85,11 +85,11 @@ def main(argv=None):
         masterdate = ifgd[:8]
         masterlist.append(masterdate)
         masterix = np.where(imdates==masterdate)[0][0]
-        slavedate = ifgd[-8:]
-        slavelist.append(slavedate)
-        slaveis = np.where(imdates==slavedate)[0][0]
+        secondarydate = ifgd[-8:]
+        secondarylist.append(secondarydate)
+        secondaryis = np.where(imdates==secondarydate)[0][0]
         A[ix,masterix] = -1
-        A[ix,slaveix] = 1
+        A[ix,secondaryix] = 1
         # Needs clever referencing here!
 
     A[:,0] = 0

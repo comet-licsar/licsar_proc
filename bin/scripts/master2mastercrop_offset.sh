@@ -14,7 +14,7 @@
 
 master=$1 #RSLC/${masterdate}/${masterdate} #$1
 extmaster=$2 # rslc
-master_cropped=$3 #RSLC/${slavedate}/${masterdate} # $2
+master_cropped=$3 #RSLC/${secondarydate}/${masterdate} # $2
 extmaster_cropped=$4 # slc or rslc
 
 # determine lines offset between start of burst1 and start of burst2

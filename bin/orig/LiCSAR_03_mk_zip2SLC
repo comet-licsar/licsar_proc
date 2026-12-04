@@ -7,7 +7,7 @@
 #  1) Unzip files zip 2 SAFE/ folders
 #  2) Read SAFE format to GAMMA format
 #  3) Merge all slc from the same date
-#  4) Crop master against all slaves, and crop slaves to the master
+#  4) Crop master against all secondarys, and crop secondarys to the master
 #  5) Generate quicklook images (reduce size)
 #  6) Update annotated orbit information with precise/restituted orbits
 #

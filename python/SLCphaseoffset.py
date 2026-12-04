@@ -47,9 +47,9 @@ length1 = int(LICSARio.length_slc_gamma_par(SLCinfile))
 dtype1  = LICSARio.dtype_slc_gamma_par(SLCinfile)
 
 #print "Master image is: ",RSLCmasterfile, "(",width1,",",length1,")"
-#print "Cropped slave image is: ",RSLCslavefile, "(",width2,",",length2,")"
+#print "Cropped secondary image is: ",RSLCsecondaryfile, "(",width2,",",length2,")"
 
-# Read the slave image to be moved into the master geometry
+# Read the secondary image to be moved into the master geometry
 if (dtype1 == 'SCOMPLEX'):
   cpxSLC = LICSARio.read_fast_slc_gamma_scomplex(SLCinfile)
   cpxSLC.byteswap(True) # To operate with those matrices we have to swapbytes!!

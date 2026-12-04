@@ -38,7 +38,7 @@ def point_in_poly(x,y,poly):
     p1x,p1y = p2x,p2y
   return inside
 
-def commonbursts(master,slave,polygon):
+def commonbursts(master,secondary,polygon):
   # Compute distance between central coordinates for each burst to figure out if the burst are the same
   # If distance is larger than (~5 km), I assume they are different bursts. 
   # Interburst distance is crudely approximate for latitude and more precisely computed for longitudes
@@ -53,25 +53,25 @@ def commonbursts(master,slave,polygon):
   # Loop over bursts in master
   for m_burstID in range(0,len(master),1):
     if ( point_in_poly(master[m_burstID][0],master[m_burstID][1],polygon) ): # if ( point_in_poly(master[m_burstID][0],master[m_burstID][1],polygon) ):
-      # Loop over bursts in slave
-      for s_burstID in range(0,len(slave),1): 
-        if ( point_in_poly(slave[s_burstID][0],slave[s_burstID][1],polygon) ):
+      # Loop over bursts in secondary
+      for s_burstID in range(0,len(secondary),1): 
+        if ( point_in_poly(secondary[s_burstID][0],secondary[s_burstID][1],polygon) ):
           phi1_rad = deg2rad(master[m_burstID][0])
-          phi2_rad = deg2rad(slave[s_burstID][0])
+          phi2_rad = deg2rad(secondary[s_burstID][0])
           dx1 = (math.pi*a*math.cos(phi1_rad)) / (180*math.sqrt(1 - ecc2*pow(math.sin(phi1_rad),2)))
           dx2 = (math.pi*a*math.cos(phi2_rad)) / (180*math.sqrt(1 - ecc2*pow(math.sin(phi2_rad),2)))
           dx = pow((dx1-dx2), 2)
-          dy = pow((master[m_burstID][1] - slave[s_burstID][1])*dLat, 2)
+          dy = pow((master[m_burstID][1] - secondary[s_burstID][1])*dLat, 2)
           d  = math.sqrt(dx+dy) # Distance in km
           if d<5: # If distance is smaller than 5 km I assume they belong to the same burst
             bn.append(m_burstID+1)
   if bn:
-    bn1 = bn[0]  # 1st Burst ID for the master that matches the slave ones
-    bn2 = bn[-1] # Last Burst ID for the master that matches the slave ones
+    bn1 = bn[0]  # 1st Burst ID for the master that matches the secondary ones
+    bn2 = bn[-1] # Last Burst ID for the master that matches the secondary ones
     return bn1, bn2
   else:
-    bn1 = 0  # 1st Burst ID for the master that matches the slave ones
-    bn2 = 0  # Last Burst ID for the master that matches the slave ones
+    bn1 = 0  # 1st Burst ID for the master that matches the secondary ones
+    bn2 = 0  # Last Burst ID for the master that matches the secondary ones
     return bn1, bn2
 
 def usage():
@@ -85,9 +85,9 @@ BurstList2CommonGeoBurstsPolyFile.py
   and output a burst list (numbers) with respect to burst order in the master.
   filtered by the ones falling within a given polygon file.
     
-  Usage: BurstList2CommonGeoBurstsPolyFile.py master_burstlist slave_burstlist polyfile
+  Usage: BurstList2CommonGeoBurstsPolyFile.py master_burstlist secondary_burstlist polyfile
     master_burstlist  (input) filename master burst list with format [long, lat, burstID]
-     slave_burstlist  (input) filename slave burst list with format [long, lat, burstID]
+     secondary_burstlist  (input) filename secondary burst list with format [long, lat, burstID]
             polyfile  (input) polyfile consisting of two columns of [long, lat], defining
                               region. 
 
@@ -105,16 +105,16 @@ master = []
 with open(sys.argv[1]) as f:
   for line in f:
     master.append([float(n) for n in line.strip().split(' ')])
-slave = []
+secondary = []
 with open(sys.argv[2]) as f:
   for line in f:
-    slave.append([float(n) for n in line.strip().split(' ')])
+    secondary.append([float(n) for n in line.strip().split(' ')])
 
 polygon = []
 with open(sys.argv[3]) as f:
   for line in f:
     polygon.append([float(n) for n in line.strip().split(' ')])
 
-bn1,bn2 = commonbursts(master,slave,polygon)
+bn1,bn2 = commonbursts(master,secondary,polygon)
 print(bn1, bn2) 
 

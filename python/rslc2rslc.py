@@ -44,7 +44,7 @@ except IndexError:
   print('output file will be in '+dtype2)
 
 #print "Master image is: ",RSLCmasterfile, "(",width1,",",length1,")"
-#print "Cropped slave image is: ",RSLCslavefile, "(",width2,",",length2,")"
+#print "Cropped secondary image is: ",RSLCsecondaryfile, "(",width2,",",length2,")"
 
 LICSARio.shift_convert_fast_slc_gamma(
   rslc, outrslc, width1, length1, dtype1, dtype2, azoffset)

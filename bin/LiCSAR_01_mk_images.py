@@ -314,7 +314,7 @@ def main(argv=None):
     
 ############################################################ Check Master Bursts
     # Check if master is in date list, and has all bursts. Missing bursts ok
-    # for slaves, but not for master.
+    # for secondarys, but not for master.
     if not skipMstr:
         if masterdate:
             rc = check_master_bursts(framename,burstlist,masterdate,dates,lq)

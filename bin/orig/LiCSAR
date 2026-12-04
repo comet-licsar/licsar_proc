@@ -68,7 +68,7 @@ for stepID in `seq $starting_step $ending_step`; do
   # From zip files to merged and cropped SLCs [no crop if same bursts], update orbit information
   # use the zip files to make only those SLC images [check for uniqueness on dates]
   if [ "$stepID" == "3" ]; then
-    echo " Step LiCSAR_03_mk_zip2SLC (1): Read and merge for each slave SLC, then crop according to $polygon_file"  
+    echo " Step LiCSAR_03_mk_zip2SLC (1): Read and merge for each secondary SLC, then crop according to $polygon_file"
     #LiCSAR_03_mk_zip2SLC $master_date $zipfile_list $rlks $azlks $polygon_file
     LiCSAR_03_mk_zip2SLC $master_date $slcs $rlks $azlks $polygon_file
   fi

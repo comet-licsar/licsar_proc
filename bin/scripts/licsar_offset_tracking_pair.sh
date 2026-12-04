@@ -23,7 +23,7 @@ source $LiCSARpath/lib/LiCSAR_bash_lib.sh
 
 # Extract and validate input pair before processing additional arguments
 pair=$1
-# Extract master and slave dates
+# Extract master and secondary dates
 m=$(echo "$pair" | cut -d '_' -f1)
 s=$(echo "$pair" | cut -d '_' -f2)
 

@@ -44,7 +44,7 @@ cat << __EOFHD
       The program should be run in the INSAR_MASTERDATE folder. 
       It reads file dimension size information, multilooking factors, etc
       from auxiliary ascii files in this folder.
-      and dem related information from the first slave image folder.
+      and dem related information from the first secondary image folder.
       
       plotme_flag,    1 for plotting SLC epoch delay maps 
                       0 for not plotting SLC epoch delay maps 
