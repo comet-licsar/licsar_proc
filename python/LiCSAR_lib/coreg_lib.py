@@ -546,8 +546,12 @@ def coreg_secondary(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, l
     masterdate is of type dt.datetime.date...
     """
     if skip_any_offset_estimations:
-        gc.iter_icc = 0
-        gc.iter_sd = 0
+        print('skipping coreg in coreg_sec')
+        iter_icc = 0
+        iter_sd = 0
+    else:
+        iter_icc = gc.iter_icc
+        iter_sd = gc.iter_sd
     print('\nCoregistering secondary {0}...'.format(secondarydate.date()))
     #get/create secondary slc directory paths
     secondaryslcdir = os.path.join(slcdir,secondarydate.strftime('%Y%m%d'))
@@ -725,7 +729,7 @@ def coreg_secondary(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, l
     if 1==1:        #print('All bursts available, no recropping of master necessary...')
         print('debug place 1')
         #coreg_secondary_common(secondarydate,slcdir,rslcdir,masterdate,framename,procdir, lq, job_id)
-        rc = coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,secondaryslcdir,secondaryrslcdir,secondaryslctab,secondaryrfilename,secondary3tab,qualityfile, eidp = eidp, skiphei = skiphei)
+        rc = coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,secondaryslcdir,secondaryrslcdir,secondaryslctab,secondaryrfilename,secondary3tab,qualityfile, eidp = eidp, skiphei = skiphei, iter_icc = iter_icc, iter_sd = iter_sd)
         if rc != 0:
             print("\nError:", file=sys.stderr)
             print("Something went wrong during coregistration", file=sys.stderr)
