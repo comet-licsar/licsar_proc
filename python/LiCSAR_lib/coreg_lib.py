@@ -466,7 +466,8 @@ def coreg_secondary_common(procdir,masterdate,masterrslcdir,secondarydate,second
     # 2023/10: ML: tricking the coreg for iono effect in azimuth (pixel shift higher than can be captured by SD). no azi offset is applied to resample after ICC! coh will be a bit lower (azimuth-based) if orbits are not ok or if iono gradient is too strong
     # cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 2 --use_existing --no_int --wdir {8} '.format(masterslctab, masterdatestr, secondaryslctab, secondarydatestr, secondaryrslctab, demhgt, str(gc.rglks), str(gc.azlks), procdir) + extracmd + ' > {0} 2> {1}'.format(logfile, errfile)
     # 2026/11: ML: decreasing --it1 to 1 as speed matters
-    cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 1 --it2 2 --use_existing --no_int --wdir {8} '.format(
+    # 2026/12: actually allowing it to be set via global_config...
+    cmd = 'lics_ScanSAR_coreg.py {0} {1} {2} {3} {4} {5} {6} {7} --it1 '+str(iter_icc)+' --it2 '+str(iter_sd)+' --use_existing --no_int --wdir {8} '.format(
         masterslctab, masterdatestr, secondaryslctab, secondarydatestr, secondaryrslctab, demhgt, str(gc.rglks), str(gc.azlks),
         procdir) + extracmd + ' > {0} 2> {1}'.format(logfile, errfile)
 
