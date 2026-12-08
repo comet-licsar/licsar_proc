@@ -254,7 +254,7 @@ def get_from_cdse(footprint, startdate, enddate, sensType = 'IW', prodType = 'SL
 
 
 def get_images_for_frame(frameName, startdate = dt.datetime.strptime('20141001','%Y%m%d').date(),
-             enddate = dt.date.today(), sensType = 'IW', outAspd = False, asf = True, prodType = 'SLC'):
+             enddate = dt.date.today(), sensType = 'IW', outAspd = False, asf = False, prodType = 'SLC'):
     ''' Will get filenames from CDSE and ASF for the frame. Note this is based on frame polygon, overlapping bursts might cause issues!
 
     Args:
