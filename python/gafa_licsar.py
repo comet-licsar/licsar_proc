@@ -890,24 +890,11 @@ def process_frame_daterange(frame,
                 output_suffix,
                 convert_to_gamma_after_focusing,
             )
-        elif nproc == 1:
-            for acquisition_date in dates:
-                focus_date(
-                    acquisition_date,
-                    frame,
-                    frame_dir,
-                    config,
-                    custom_config,
-                    extract_zips,
-                    overwrite,
-                    output_suffix,
-                    convert_to_gamma_after_focusing
-                )
+            print('Focusing running in SLURM - you should wait to finish before running coregistration..')
         else:
-            with ProcessPoolExecutor(max_workers=nproc) as executor:
-                futures = [
-                    executor.submit(
-                        focus_date,
+            if nproc == 1:
+                for acquisition_date in dates:
+                    focus_date(
                         acquisition_date,
                         frame,
                         frame_dir,
@@ -916,16 +903,30 @@ def process_frame_daterange(frame,
                         extract_zips,
                         overwrite,
                         output_suffix,
-                        convert_to_gamma_after_focusing,
+                        convert_to_gamma_after_focusing
                     )
-                    for acquisition_date in dates
-                ]
-                for future in futures:
-                    future.result()
-        print("Focusing finished. Result is in " + str(frame_dir))
-    print('done')
+            else:
+                with ProcessPoolExecutor(max_workers=nproc) as executor:
+                    futures = [
+                        executor.submit(
+                            focus_date,
+                            acquisition_date,
+                            frame,
+                            frame_dir,
+                            config,
+                            custom_config,
+                            extract_zips,
+                            overwrite,
+                            output_suffix,
+                            convert_to_gamma_after_focusing,
+                        )
+                        for acquisition_date in dates
+                    ]
+                    for future in futures:
+                        future.result()
+            print("Focusing finished. Result is in " + str(frame_dir))
     if perform_focusing:
-        print('now, you may want to do:')
+        print('Procedure for coregistration (clear to earmla..):')
         hgtif = os.path.join(os.environ['LiCSAR_public'], str(int(frame[:3])),frame,'metadata', frame+'.geo.hgt.tif')
         hgt = rasterio.open(hgtif)
         l,b,r,t=hgt.bounds
@@ -938,7 +939,7 @@ def process_frame_daterange(frame,
         print(f'echo {m} > tocoreg; echo {mn} >> tocoreg')
         # print('createSLCtab SLC/$epoch/$epoch slc > tab/$epoch_tab')
         # print('multilookSLC $epoch 20 4')
-        print('LiCSAR_02_coreg.py -f '+frame+' -d . -m '+m+' -R -E -k -l tocoreg') # this would regenerate geo folder.. if this exists, use -i
+        print('LiCSAR_02_coreg.py -f '+frame+' -d . -m '+m+' -R -E -k -l tocoreg [-i]') # this would regenerate geo folder.. if this exists, use -i
         print('framebatch_postproc_coreg.sh -R '+frame+' 1')
         print('echo "framebatch_gapfill.sh -b 1" > framebatch_x_postcoreg_iteration.nowait.sh; chmod 777 framebatch_x_postcoreg_iteration.nowait.sh')
         # this will not work due to cross normal SLC with extended SLC
