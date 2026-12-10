@@ -891,6 +891,7 @@ def process_frame_daterange(frame,
                 convert_to_gamma_after_focusing,
             )
             print('Focusing running in SLURM - you should wait to finish before running coregistration..')
+            print('-- or you can add: sleep 10800 ')
         else:
             if nproc == 1:
                 for acquisition_date in dates:
