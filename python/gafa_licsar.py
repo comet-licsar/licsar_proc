@@ -936,7 +936,7 @@ def process_frame_daterange(frame,
         m = dates[int(len(dates)/2)]
         mn = dates[int(len(dates) / 2)+1]
         print(f'echo {m} > tocoreg; echo {mn} >> tocoreg')
-        # print('createSLCtab SLC/$epoch/$epoch slc > tab/$epoch_tab')
+        # print('createSLCtab SLC/$epoch/$epoch slc > tab/$epoch"_tab"')
         # print('multilookSLC $epoch 20 4')
         print('LiCSAR_02_coreg.py -f '+frame+' -d . -m '+m+' -R -E -k -l tocoreg') # this would regenerate geo folder.. if this exists, use -i
         print('framebatch_postproc_coreg.sh -R '+frame+' 1')

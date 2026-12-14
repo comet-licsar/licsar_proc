@@ -8,6 +8,8 @@ east=$3
 south=$4
 north=$5
 
+mkdir -p DEM
+
 # Round coordinates appropiately
 west=`python -c "from math import ceil; print(ceil($west-1.25))" | awk '{printf "%.0f\n", $1}'`
 east=`python -c "from math import floor; print(floor($east+1.25))" | awk '{printf "%.0f\n", $1}'`

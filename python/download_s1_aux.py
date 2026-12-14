@@ -10,7 +10,7 @@ Script by Muhammet Nergizci (RIP 2026)
 from __future__ import annotations
 
 import argparse
-import html
+import json
 import re
 import shutil
 import sys
@@ -20,16 +20,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 from urllib.request import Request, urlopen
 
 
 MPC_ROOT = "https://sar-mpc.eu"
-AUX_PAGES = {
-    "INS": "https://sar-mpc.eu/adf/aux_ins/",
-    "CAL": "https://sar-mpc.eu/adf/aux_cal/",
-    "PP1": "https://sar-mpc.eu/adf/aux_pp1/",
-}
+AUX_API = f"{MPC_ROOT}/api/v1/"
+NEW_AUX_CREATION_DATE = datetime(2025, 1, 1)
+AUX_TYPES = ("INS", "CAL", "PP1")
 
 
 @dataclass(frozen=True)
@@ -38,12 +36,17 @@ class AuxProduct:
     aux_type: str
     platform: str
     validity_start: datetime
-    generation_time: datetime
+    validity_stop: datetime
+    creation_date: datetime
     download_url: str
 
 
 def parse_s1_time(value: str) -> datetime:
     return datetime.strptime(value, "%Y%m%dT%H%M%S")
+
+
+def parse_api_time(value: str) -> datetime:
+    return datetime.fromisoformat(value)
 
 
 def parse_product_or_date(
@@ -74,63 +77,74 @@ def normalize_date(value: str) -> str:
     raise ValueError("--date must be YYYYMMDD or YYYYMMDDTHHMMSS.")
 
 
-def fetch_text(url: str) -> str:
+def fetch_json(url: str) -> dict:
     req = Request(url, headers={"User-Agent": "gafa-s1-aux-downloader/1.0"})
     with urlopen(req, timeout=60) as response:
-        return response.read().decode("utf-8", errors="replace")
+        return json.load(response)
 
 
-def discover_last_page(page_text: str) -> int:
-    pages = [int(p) for p in re.findall(r"[?&]page=(\d+)", page_text)]
-    return max(pages, default=1)
+def list_aux_products(
+    aux_type: str,
+    platform: str,
+    acquisition_time: datetime,
+    creation_date_after: datetime | None,
+) -> list[AuxProduct]:
+    query = {
+        "product_type": f"AUX_{aux_type}",
+        "sentinel1__mission": platform,
+        "validity_start__lte": acquisition_time.isoformat(timespec="seconds"),
+        "validity_stop__gt": acquisition_time.isoformat(timespec="seconds"),
+        "ordering": "-creation_date",
+        "page_size": 1000,
+    }
+    if creation_date_after is not None:
+        query["creation_date__gt"] = creation_date_after.date().isoformat()
 
-
-def parse_aux_products(page_text: str, aux_type: str) -> list[AuxProduct]:
+    url = f"{AUX_API}?{urlencode(query)}"
     products: list[AuxProduct] = []
-    pattern = re.compile(
-        r'href="(?P<href>/download/[^"]+)">\s*(?P<name>S1[ABCD]_AUX_'
-        + re.escape(aux_type)
-        + r"_V(?P<valid>\d{8}T\d{6})_G(?P<generated>\d{8}T\d{6}))",
-        re.IGNORECASE,
-    )
-    for match in pattern.finditer(page_text):
-        name = html.unescape(match.group("name"))
-        products.append(
-            AuxProduct(
-                name=name,
-                aux_type=aux_type,
-                platform=name[:3],
-                validity_start=parse_s1_time(match.group("valid")),
-                generation_time=parse_s1_time(match.group("generated")),
-                download_url=urljoin(MPC_ROOT, html.unescape(match.group("href"))),
+    while url:
+        page = fetch_json(url)
+        for result in page["results"]:
+            name = result["product_name"]
+            name_pattern = (
+                rf"{platform}_AUX_{re.escape(aux_type)}_V\d{{8}}T\d{{6}}"
+                rf"_G\d{{8}}T\d{{6}}"
             )
-        )
-    return products
-
-
-def list_aux_products(aux_type: str) -> list[AuxProduct]:
-    base_url = AUX_PAGES[aux_type]
-    first_page = fetch_text(base_url)
-    products = parse_aux_products(first_page, aux_type)
-    for page in range(2, discover_last_page(first_page) + 1):
-        products.extend(parse_aux_products(fetch_text(f"{base_url}?page={page}"), aux_type))
+            if not re.fullmatch(name_pattern, name):
+                continue
+            products.append(
+                AuxProduct(
+                    name=name,
+                    aux_type=aux_type,
+                    platform=platform,
+                    validity_start=parse_api_time(result["validity_start"]),
+                    validity_stop=parse_api_time(result["validity_stop"]),
+                    creation_date=parse_api_time(result["creation_date"]),
+                    download_url=result["remote_url"],
+                )
+            )
+        next_page = page.get("next")
+        url = urljoin(AUX_API, next_page) if next_page else ""
     return products
 
 
 def choose_aux_product(
-    products: list[AuxProduct], platform: str, acquisition_time: datetime, aux_type: str
+    platform: str, acquisition_time: datetime, aux_type: str
 ) -> AuxProduct:
-    valid = [
-        product
-        for product in products
-        if product.platform == platform and product.validity_start <= acquisition_time
-    ]
-    if not valid:
-        raise FileNotFoundError(
-            f"No {platform} AUX_{aux_type} product with validity_start <= "
-            f"{acquisition_time:%Y%m%dT%H%M%S}."
-        )
-    return max(valid, key=lambda product: (product.validity_start, product.generation_time))
+    for creation_date_after in (NEW_AUX_CREATION_DATE, None):
+        products = list_aux_products(aux_type, platform, acquisition_time, creation_date_after)
+        valid = [
+            product
+            for product in products
+            if product.platform == platform
+            and product.validity_start <= acquisition_time < product.validity_stop
+        ]
+        if valid:
+            return valid[0]
+    raise FileNotFoundError(
+        f"No {platform} AUX_{aux_type} product valid at "
+        f"{acquisition_time:%Y%m%dT%H%M%S}."
+    )
 
 
 def download_file(url: str, out_file: Path, overwrite: bool = False) -> None:
@@ -199,7 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--types",
         nargs="+",
-        choices=sorted(AUX_PAGES),
+        choices=sorted(AUX_TYPES),
         default=["INS", "CAL"],
         help="AUX types to download. PP1 is only needed for apply_b2b_gain=True.",
     )
@@ -217,8 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Selecting AUX for {platform} at {acquisition_time:%Y%m%dT%H%M%S}")
 
     for aux_type in args.types:
-        products = list_aux_products(aux_type)
-        product = choose_aux_product(products, platform, acquisition_time, aux_type)
+        product = choose_aux_product(platform, acquisition_time, aux_type)
         zip_file = out_dir / f"{product.name}.SAFE.zip"
         print(
             f"AUX_{aux_type}: {product.name} "
