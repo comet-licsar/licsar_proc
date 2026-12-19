@@ -719,7 +719,7 @@ def process_frame_daterange(frame,
                             test_monthlies = False, send2slurm = False,
                             subset = None):
     ''' This will focus raw files for given frame, at given date range.
-    The processing will be performed in \$BATCH_CACHE_DIR/shacs/\$frame
+    The processing will be performed in $BATCH_CACHE_DIR/shacs/$frame
     normal_focusing: if True, it will perform ordinary focusing (not extended bursts)
     perform_download: if True, it will autodownload RAW files and AUX files
     perform_focusing: if False, it will not perform focusing (useful if only download is needed)
@@ -996,16 +996,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Download and/or focus Sentinel-1 RAW epochs for a LiCSAR frame."
     )
-    parser.add_argument("frame", help="LiCSAR frame ID, e.g. 144A_06083_131313")
+    parser.add_argument("--frame", required=True,
+                        help="LiCSAR frame ID, e.g. 144A_06083_131313 (mandatory)")
     parser.add_argument(
         "--start-date",
         type=_parse_yyyymmdd,
+        metavar='YYYYMMDD',
         default=dt.date(2026, 1, 1),
         help="First date to search (YYYYMMDD; default: 20260101)",
     )
     parser.add_argument(
         "--end-date",
         type=_parse_yyyymmdd,
+        metavar='YYYYMMDD',
         default=dt.date(2026, 2, 1),
         help="Last date to search (YYYYMMDD; default: 20260201)",
     )
@@ -1035,6 +1038,7 @@ def main(argv=None):
         help="Submit focusing as a SLURM job array.",
     )
     parser.add_argument("--subset", nargs=4, type=float,
+                        metavar=("MINLON", "MAXLON", "MINLAT", "MAXLAT"),
                         help="work only with frame bursts on subset set as --subset minlon maxlon minlat maxlat")
     args = parser.parse_args(argv)
     if not args.download and not args.focus:
