@@ -994,7 +994,7 @@ def _parse_yyyymmdd(value):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Download and/or focus Sentinel-1 RAW epochs for a LiCSAR frame."
+        description="Download and/or focus Sentinel-1 RAW epochs for a LiCSAR frame. Results in $BATCH_CACHE_DIR/shacs/$frame."
     )
     parser.add_argument("--frame", required=True,
                         help="LiCSAR frame ID, e.g. 144A_06083_131313 (mandatory)")
