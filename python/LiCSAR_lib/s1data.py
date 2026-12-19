@@ -254,7 +254,8 @@ def get_from_cdse(footprint, startdate, enddate, sensType = 'IW', prodType = 'SL
 
 
 def get_images_for_frame(frameName, startdate = dt.datetime.strptime('20141001','%Y%m%d').date(),
-             enddate = dt.date.today(), sensType = 'IW', outAspd = False, asf = False, prodType = 'SLC'):
+             enddate = dt.date.today(), sensType = 'IW', outAspd = False, asf = False,
+             prodType = 'SLC', footprint_override = None):
     ''' Will get filenames from CDSE and ASF for the frame. Note this is based on frame polygon, overlapping bursts might cause issues!
 
     Args:
@@ -264,7 +265,7 @@ def get_images_for_frame(frameName, startdate = dt.datetime.strptime('20141001',
         sensType: 'IW' or 'SM'
         outAspd: if True, it will use only CDSE (skip ASF) and return the outputs as more complete pd.DataFrame
         asf: would use ONLY ASF (will avoid CDSE) for the search (does not include everything...), otherwise CDSE+ASF (or purely CDSE in case of outAspd==True)
-
+        footprint_override: useful for frame subset - provide as wkt, e.g. wkt = f"POINT({lon} {lat})"
     Returns:
         list or pd.DataFrame
     '''
@@ -286,8 +287,11 @@ def get_images_for_frame(frameName, startdate = dt.datetime.strptime('20141001',
             print('the frame is a stripmap')
             sensType = 'SM'
     #nmax = 100
-    import LiCSquery as lq
-    footprint = lq.get_wkt_boundaries(frameName)
+    if footprint_override:
+        footprint = footprint_override
+    else:
+        import LiCSquery as lq
+        footprint = lq.get_wkt_boundaries(frameName)
     ascdesc = frameName[3]
     if ascdesc == 'D': ascdesc = 'DESCENDING'
     if ascdesc == 'A': ascdesc = 'ASCENDING'

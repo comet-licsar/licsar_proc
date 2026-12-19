@@ -11,11 +11,11 @@ import re
 import json
 import numpy as np
 import sys, os, subprocess, shutil
-import glob
+# import glob
 import shlex
 import threading
 import time
-import xarray as xr
+# import xarray as xr
 import s1data as s1
 from LiCSAR_misc import grep1line
 import LiCSquery as lq
@@ -34,6 +34,7 @@ from download_s1_aux import (
     list_aux_products,
     parse_product_or_date,
 )
+import LiCSquery as lq
 
 AUX_DOWNLOAD_LOCK = threading.Lock()
 AUTO_XFER_SERVER = object()
@@ -481,6 +482,7 @@ def download_date(
     xfer_server = AUTO_XFER_SERVER,
     raw_download_dir = None,
     raw_products_to_download = None,
+    footprint_override = None
 ):
     print("=" * 80)
     print(f"Processing frame {frame} for {acquisition_date}")
@@ -510,7 +512,8 @@ def download_date(
         acquisition_date,
         prodType="RAW",
         asf=False,
-        outAspd=True
+        outAspd=True,
+        footprint_override = footprint_override
     )
     if rawfiles is False or rawfiles is None or rawfiles.empty:
         print(f"WARNING: no RAW products found in CDSE for {frame}/{acquisition_date}; skipping.")
@@ -713,9 +716,10 @@ def process_frame_daterange(frame,
                             normal_focusing = False, overwrite = False,
                             perform_download = False, perform_focusing = False,
                             convert_to_gamma_after_focusing = True, nproc = 1,
-                            test_monthlies = False, send2slurm = False):
+                            test_monthlies = False, send2slurm = False,
+                            subset = None):
     ''' This will focus raw files for given frame, at given date range.
-    We expect the processing to be performed from BATCH_CACHE_DIR where you should have RAW folder ready - or set it to download here?
+    The processing will be performed in \$BATCH_CACHE_DIR/shacs/\$frame
     normal_focusing: if True, it will perform ordinary focusing (not extended bursts)
     perform_download: if True, it will autodownload RAW files and AUX files
     perform_focusing: if False, it will not perform focusing (useful if only download is needed)
@@ -723,6 +727,7 @@ def process_frame_daterange(frame,
     nproc: number of acquisitions to focus in parallel
     test_monthlies: for Elgan's test, we will select only one epoch per each month
     send2slurm: if True, it would use parallel processes via SLURM
+    subset: list of min/max lon/lat values to be used to select bursts from the frame
     '''
     # get epochs to process
     dates = s1.get_epochs_for_frame(frame, startdate, enddate)
@@ -741,7 +746,12 @@ def process_frame_daterange(frame,
     # dates = ["20250324", "20250405"]
     batchdir = Path(os.environ["BATCH_CACHE_DIR"])
     # raw_root = Path(f"{batchdir}/ESBOI_02062026")
-    frame_dir = batchdir / frame
+    shacsdir = batchdir / 'shacs'
+    if not shacsdir.exists():
+        shacsdir.mkdir()
+    frame_dir = shacsdir / frame
+    if not frame_dir.exists():
+        frame_dir.mkdir()
     if not overwrite:
         # if exists in SLC already, do not download:
         dates2 = []
@@ -761,7 +771,13 @@ def process_frame_daterange(frame,
         elif shared_download_dir:
             print(f"No transfer host available; downloading RAW products locally to {general_raw_dir}")
         retry_requests = {}
-
+        footprint = None
+        if subset:
+            minlon, maxlon, minlat, maxlat = subset
+            footprint = (
+                f"POLYGON(({minlon} {minlat}, {maxlon} {minlat}, "
+                f"{maxlon} {maxlat}, {minlon} {maxlat}, {minlon} {minlat}))"
+            )
         def download_one(acquisition_date, raw_products_to_download=None):
             return download_date(
                 acquisition_date,
@@ -770,8 +786,8 @@ def process_frame_daterange(frame,
                 xfer_server=xfer_server,
                 raw_download_dir=_raw_download_dir(frame_dir, acquisition_date)[0],
                 raw_products_to_download=raw_products_to_download,
+                footprint_override=footprint
             )
-
         def record_download_result(acquisition_date, future_or_result):
             try:
                 if callable(future_or_result):
@@ -890,7 +906,7 @@ def process_frame_daterange(frame,
                 output_suffix,
                 convert_to_gamma_after_focusing,
             )
-            print('Focusing running in SLURM - you should wait to finish before running coregistration..')
+            print('Focusing running in SLURM - you should wait to finish before running further steps (see below)')
             print('-- or you can add: sleep 10800 ')
         else:
             if nproc == 1:
@@ -927,22 +943,31 @@ def process_frame_daterange(frame,
                         future.result()
             print("Focusing finished. Result is in " + str(frame_dir))
     if perform_focusing:
-        print('Procedure for coregistration (clear to earmla..):')
-        hgtif = os.path.join(os.environ['LiCSAR_public'], str(int(frame[:3])),frame,'metadata', frame+'.geo.hgt.tif')
-        hgt = rasterio.open(hgtif)
-        l,b,r,t=hgt.bounds
-        print(f'cd {str(frame_dir)}; mkdir DEM; mk_copdem DEM/dem_crop {l-0.2} {r+0.2} {b-0.2} {t+0.2}')
+        print('Procedure for further steps:')
+        print('# prepare Copernicus DEM')
+        if not subset:
+            hgtif = os.path.join(os.environ['LiCSAR_public'], str(int(frame[:3])),frame,'metadata', frame+'.geo.hgt.tif')
+            hgt = rasterio.open(hgtif)
+            l,b,r,t=hgt.bounds
+            print(f'cd {str(frame_dir)}; mkdir DEM; mk_copdem DEM/dem_crop {l-0.2} {r+0.2} {b-0.2} {t+0.2}')
+        else:
+            l, r, b, t = subset
+            print(f'cd {str(frame_dir)}; mkdir DEM; mk_copdem DEM/dem_crop {l - 0.2} {r + 0.2} {b - 0.2} {t + 0.2}')
         # print('for x in `ls SLC`; do convert2Xcomplex.sh SLC/$x SCOMPLEX; done')
         # get m:
         dates.sort()
         m = dates[int(len(dates)/2)]
-        mn = dates[int(len(dates) / 2)+1]
-        print(f'echo {m} > tocoreg; echo {mn} >> tocoreg')
+        # mn = dates[int(len(dates) / 2)+1]
+        # print(f'echo {m} > tocoreg') # ; echo {mn} >> tocoreg')
         # print('createSLCtab SLC/$epoch/$epoch slc > tab/$epoch"_tab"')
         # print('multilookSLC $epoch 20 4')
-        print('LiCSAR_02_coreg.py -f '+frame+' -d . -m '+m+' -R -E -k -l tocoreg [-i]') # this would regenerate geo folder.. if this exists, use -i
-        print('framebatch_postproc_coreg.sh -R '+frame+' 1')
-        print('echo "framebatch_gapfill.sh -b 1" > framebatch_x_postcoreg_iteration.nowait.sh; chmod 777 framebatch_x_postcoreg_iteration.nowait.sh')
+        # print('LiCSAR_02_coreg.py -f '+frame+' -d . -m '+m+' -R -E -k -l tocoreg') # this would regenerate geo folder.. if this exists, use -i
+        print('# create local geocoding tables and convert to LiCSAR directory structure (resamples data - long run in terminal - will be improved)')
+        print('LiCSAR_02_coreg.py --skipcoreg -f ' + frame + ' -d . -m ' + m)
+        print('# create basic set of BOI and SOI extended data - work in progress. Will be sent to LOTUS')
+        print('shacs_framegap')
+        # print('framebatch_postproc_coreg.sh -R '+frame+' 1')
+        # print('echo "framebatch_gapfill.sh -b 1" > framebatch_x_postcoreg_iteration.nowait.sh; chmod 777 framebatch_x_postcoreg_iteration.nowait.sh')
         # this will not work due to cross normal SLC with extended SLC
         # print('licsar_make_frame.sh -n -f '+frame+' 0 0 2013-01-01 2013-01-02; mkdir $BATCH_CACHE_DIR/'+frame+'/log')
         # print('convert2Xcomplex.sh $BATCH_CACHE_DIR/'+frame+'/RSLC/*')
@@ -1009,6 +1034,8 @@ def main(argv=None):
         action="store_true",
         help="Submit focusing as a SLURM job array.",
     )
+    parser.add_argument("--subset", nargs=4, type=float,
+                        help="work only with frame bursts on subset set as --subset minlon maxlon minlat maxlat")
     args = parser.parse_args(argv)
     if not args.download and not args.focus:
         parser.error("select at least one of --download or --focus")
@@ -1016,7 +1043,16 @@ def main(argv=None):
         parser.error("--nproc must be at least 1")
     if args.end_date < args.start_date:
         parser.error("--end-date must not be earlier than --start-date")
-
+    # check frame:
+    if not lq.check_frame(args.frame):
+        parser.error("The frame "+args.frame+" does not exist in LiCSInfo database")
+    if not args.subset:
+        subset = None
+    else:
+        subset = args.subset
+        l, r, b, t = subset
+        if t < b or r < l:
+            parser.error("The subset is wrong - should be minlon maxlon minlat maxlat")
     process_frame_daterange(
         args.frame,
         startdate=args.start_date,
@@ -1029,6 +1065,7 @@ def main(argv=None):
         nproc=args.nproc,
         test_monthlies=args.test_monthlies,
         send2slurm=args.send2slurm,
+        subset = subset
     )
     return 0
 
