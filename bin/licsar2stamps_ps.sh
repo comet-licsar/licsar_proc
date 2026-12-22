@@ -15,8 +15,11 @@ cat << __EOFHD
   
   testing version. we assume you are in standard LiCSAR processing directory, i.e. with geo and RSLC folders.
 
-  You can set custom reference epoch using -m YYYYMMDD, otherwise the middle epoch is used.
-  You can also set -s startdate and -e enddate (e.g. -s 20250101 -e 20260101)
+  Optional arguments:
+  -m YYYYMMDD : to set custom reference epoch (otherwise the middle epoch is used)
+  -s YYYYMMDD : to set startdate
+  -e YYYYMMDD : to set enddate
+  -G lon1/lon2/lat1/lat2 : clip to this AOI
 
 __EOFHD
   exit 1
@@ -28,8 +31,9 @@ fi
 startdate=19840126
 enddate=21000101
 gacos=0
+clip=0
 
-while getopts ":s:e:gm:" option; do
+while getopts ":s:e:gG:m:" option; do
  case "${option}" in
   s) startdate=${OPTARG};
      ;;
@@ -42,15 +46,31 @@ while getopts ":s:e:gm:" option; do
   g) gacos=1;
      echo "correcting atmo using GACOS data";
      ;;
+  G) aoi=${OPTARG};
+     clip=1;
+     ;;
  esac
 done
 shift $((OPTIND -1))
-
 
 if [ $gacos -gt 0 ]; then
   if [ ! -d GACOS ]; then
     echo "No GACOS directory - make sure it exists and that it contains files in the expected form of e.g. 20240420.sltd.geo.tif "
     exit
+  fi
+fi
+
+if [ $clip == 1 ]; then
+  i=1
+  while [ -d subclip.$i ]; do
+    let i=$i+1
+  done
+  outfld=subclip.$i
+  echo "clipping to "$outfld
+  clip_slc.sh $outfld `echo $aoi | sed 's/\// /g'` 0 0.00027 0 0
+  cd $outfld
+  if [ $gacos -gt 0 ]; then
+    ln -s ../GACOS
   fi
 fi
 
