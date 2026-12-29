@@ -31,7 +31,6 @@ from download_s1_aux import (
     choose_aux_product,
     download_file,
     ensure_safe_dir,
-    list_aux_products,
     parse_product_or_date,
 )
 import LiCSquery as lq
@@ -562,7 +561,6 @@ def download_date(
     with AUX_DOWNLOAD_LOCK:
         if download_aux:
             print_section("AUX files")
-            aux_catalogs = {aux_type: list_aux_products(aux_type) for aux_type in aux_types}
             selected_aux = {}
             for product in covered_raw_products:
                 product = str(product).strip()
@@ -572,7 +570,6 @@ def download_date(
                 platform, acquisition_time = parse_product_or_date(product, None, None)
                 for aux_type in aux_types:
                     aux_product = choose_aux_product(
-                        aux_catalogs[aux_type],
                         platform,
                         acquisition_time,
                         aux_type,
