@@ -643,21 +643,27 @@ def main():
   log3_name = tmp_dir + '/SLC_interp_lt_ScanSAR.3.out'
   fit_name = []
   az_ovr_log = []
-  
-  SLC_name = wdir + '/' + SLC2_ID + '.slc'
+
+  SLC_name = 'SLC/' + SLC2_ID + '/' + SLC2_ID + '.slc'
+  # SLC_name = wdir + '/' + SLC2_ID + '.slc'
   SLC_par_name = SLC_name + '.par'
-  MLI_name = wdir + '/' + SLC2_ID + '.mli'
+  MLI_name = 'SLC/' + SLC2_ID + '/' + SLC2_ID + '.slc.mli'
+  # MLI_name = wdir + '/' + SLC2_ID + '.mli'
   MLI_par_name = MLI_name + '.par'
-  RSLC_name = wdir + '/' + SLC2_ID + '.rslc'
+  RSLC_name = wdir + '/' + SLC2_ID + '.rslc' # expected output - keep
   RSLC_par_name = RSLC_name + '.par'
-  REF_SLC_name = wdir + '/' + SLC1_ID + '.rslc'
+  REF_SLC_name = 'RSLC/' + SLC1_ID + '/' + SLC1_ID + '.rslc'
+  #REF_SLC_name = wdir + '/' + SLC1_ID + '.rslc'
   REF_SLC_par_name = REF_SLC_name + '.par'
-  REF_MLI_name = wdir + '/' + SLC1_ID + '.rmli'
+  REF_MLI_name = 'RSLC/' + SLC1_ID + '/' + SLC1_ID + '.rslc.mli'
+  #REF_MLI_name = wdir + '/' + SLC1_ID + '.rmli'
   REF_MLI_par_name = REF_MLI_name + '.par'
   if (RSLC3_flag and RSLC3_ID != ''):
-    RSLC3_name = wdir + '/' + RSLC3_ID + '.rslc'
+    RSLC3_name = 'RSLC/' + RSLC3_ID + '/' + RSLC3_ID + '.rslc'
+    # RSLC3_name = wdir + '/' + RSLC3_ID + '.rslc'
     RSLC3_par_name = RSLC3_name + '.par'
-    RMLI3_name = wdir + '/' + RSLC3_ID + '.rmli'
+    RMLI3_name = 'RSLC/' + RSLC3_ID + '/' + RSLC3_ID + '.rslc.mli'
+    # RMLI3_name = wdir + '/' + RSLC3_ID + '.rmli'
     RMLI3_par_name = RMLI3_name + '.par'
   
   REF_MLI_ras_name = REF_MLI_name + '.' + ras
@@ -877,7 +883,7 @@ def main():
   if (flag1 and os.path.isfile(REF_SLC_name) and os.path.isfile(REF_SLC_par_name)):
     print("using existing SLC mosaic of reference: %s %s" %(REF_SLC_name, REF_SLC_par_name))
   else:
-    status = pg.SLC_mosaic_ScanSAR(SLC1_tab_name, REF_SLC_name, REF_SLC_par_name, rlks, azlks, 1)
+    status = pg.SLC_mosaic_ScanSAR(SLC1_tab_name, REF_SLC_name, REF_SLC_par_name, rlks, azlks, 0)
     check_output(status, error_flag, cleaning, tmp_dir)
   
   if (flag1 and os.path.isfile(REF_MLI_name) and os.path.isfile(REF_MLI_par_name)):
